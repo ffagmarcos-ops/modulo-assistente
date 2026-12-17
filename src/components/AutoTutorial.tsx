@@ -115,7 +115,7 @@ export function AutoTutorial({ defaultUrl, assistantName, assistantGender, onAss
       if (!r.ok) throw new Error(data.erro || 'Falha na varredura.');
       setGuide(data.guide); setPlans(data.plans); setTelas(data.telas || []);
     } catch (e: any) {
-      setErro(e.message || 'Não consegui falar com o backend local.');
+      setErro(e.message || 'Não consegui falar com o motor de tutoriais.');
       checkBackend();
     } finally { setAnalisando(false); }
   };

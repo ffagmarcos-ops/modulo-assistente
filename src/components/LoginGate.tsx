@@ -24,7 +24,7 @@ interface Session {
   nome: string;
   papel: 'admin' | 'comum';
   token?: string;
-  modo: 'mariadb' | 'local-backend' | 'local-navegador';
+  modo: 'servidor' | 'local-backend' | 'local-navegador';
   expiraEm: number;
   deveTrocarSenha?: boolean;
 }
@@ -108,10 +108,10 @@ export function LoginGate({ children }: { children: React.ReactNode }) {
       .then((r) => r.json())
       .then((d) => setBackendInfo(
         d?.banco?.modo === 'mariadb'
-          ? '🗄️ MariaDB conectado — usuários e dados no banco.'
-          : '💻 Modo local/demo (MariaDB não configurado) — veja o .env.example para conectar o banco.',
+          ? '✅ Sessão conectada.'
+          : '💻 Modo local.',
       ))
-      .catch(() => setBackendInfo('💻 Backend desligado — login local de demonstração no navegador (rode "npm run server" para usar o backend/MariaDB).'));
+      .catch(() => setBackendInfo('💻 Modo local.'));
   }, []);
 
   const persist = (s: Session) => {
@@ -136,7 +136,7 @@ export function LoginGate({ children }: { children: React.ReactNode }) {
           persist({
             login: data.usuario.login, nome: data.usuario.nome, papel: data.usuario.papel, deveTrocarSenha: Boolean(data.usuario.deveTrocarSenha),
             token: data.token,
-            modo: data.banco?.modo === 'mariadb' ? 'mariadb' : 'local-backend',
+            modo: data.banco?.modo === 'mariadb' ? 'servidor' : 'local-backend',
             expiraEm: Date.now() + 12 * 60 * 60 * 1000,
           });
           return;
@@ -146,7 +146,7 @@ export function LoginGate({ children }: { children: React.ReactNode }) {
         // estiver em MariaDB, NÃO cai para o local (segurança); senão,
         // segue para o login local de demonstração abaixo.
         if (data?.banco?.modo === 'mariadb') {
-          setErro('O servidor de login retornou um erro. Confira o backend/MariaDB e tente de novo.');
+          setErro('O servidor de login retornou um erro. Tente de novo em instantes.');
           return;
         }
       } catch {
@@ -191,7 +191,7 @@ export function LoginGate({ children }: { children: React.ReactNode }) {
         body: JSON.stringify({ senhaAtual, novaSenha }),
       }).catch(() => null);
       const data = await r?.json().catch(() => ({}));
-      if (!r?.ok) { setAccountMsg(data?.erro || 'Não consegui trocar a senha (backend fora do ar?).'); return; }
+      if (!r?.ok) { setAccountMsg(data?.erro || 'Não consegui trocar a senha agora. Tente de novo.'); return; }
     } else if (session) {
       const users = await loadLocalUsers();
       const user = users.find((u) => u.login === session.login);
@@ -210,7 +210,7 @@ export function LoginGate({ children }: { children: React.ReactNode }) {
   };
 
   const loadUsers = async () => {
-    if (!session?.token) { setAccountMsg('Gestão de usuários precisa do backend no ar (npm run server).'); return; }
+    if (!session?.token) { setAccountMsg('Gestão de usuários indisponível no modo local.'); return; }
     const r = await fetch(`${BACKEND}/api/usuarios`, {
       headers: { Authorization: `Bearer ${session.token}` },
     }).catch(() => null);
@@ -220,7 +220,7 @@ export function LoginGate({ children }: { children: React.ReactNode }) {
   };
 
   const handleCreateUser = async () => {
-    if (!session?.token) { setAccountMsg('Criar usuário precisa do backend no ar (npm run server).'); return; }
+    if (!session?.token) { setAccountMsg('Criar usuário indisponível no modo local.'); return; }
     const r = await fetch(`${BACKEND}/api/usuarios`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.token}` },
@@ -333,9 +333,7 @@ export function LoginGate({ children }: { children: React.ReactNode }) {
               <span style={{ color: '#38BDF8', fontSize: '0.7rem', fontWeight: 800 }}> · {session.papel}</span>
             </div>
             <div style={{ color: '#94A3B8', fontSize: '0.7rem', margin: '4px 0 14px' }}>
-              {session.modo === 'mariadb' ? '🗄️ Sessão via MariaDB'
-                : session.modo === 'local-backend' ? '💻 Sessão via backend local (sem MariaDB)'
-                : '💻 Sessão local de demonstração (backend desligado)'}
+              {session.modo === 'local-navegador' ? '💻 Sessão local' : '✅ Sessão conectada'}
             </div>
             <label style={labelStyle}>Senha atual</label>
             <input style={{ ...inputStyle, marginBottom: 10 }} type="password" value={senhaAtual}

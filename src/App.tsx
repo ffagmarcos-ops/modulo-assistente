@@ -14,7 +14,7 @@ import { applyAssistantIdentity, avatarFoto, identityFromGuide, DEFAULT_ASSISTAN
    diretrizes para entender e estender este código:
    
    1. GERADOR PARAMÉTRICO DE CONHECIMENTO (generateErpJson):
-      - Constrói o banco de dados do assistente no formato JSON requisitado.
+      - Constrói a base de conhecimento do assistente no formato JSON.
       - Para adicionar novos módulos, basta inserir o nome do módulo no array
         'moduloNames' e configurar seus campos customizados no switch principal.
       - Produz mais de 500 artigos, 300 FAQs, 10 fluxos e 1000 gatilhos.
@@ -155,13 +155,13 @@ const generateErpJson = (domain: string) => {
     
     // Add custom forms fields and buttons for specific key modules
     let campos = [
-      { nome: "Código de Identificação", tipo: "Número", descricao: "Código sequencial único gerado pelo banco de dados.", exemplo: "405", obrigatorio: true },
+      { nome: "Código de Identificação", tipo: "Número", descricao: "Código sequencial único gerado pelo sistema.", exemplo: "405", obrigatorio: true },
       { nome: "Data de Registro", tipo: "Data", descricao: "Data em que o lançamento foi criado no sistema.", exemplo: "09/06/2026", obrigatorio: true },
       { nome: "Situação Cadastral", tipo: "Texto", descricao: "Status operacional ativo/inativo do registro.", exemplo: "Ativo", obrigatorio: false },
     ];
     let botoes = [
       { nome: "Novo Cadastro", acao: "novo", descricao: "Abre o formulário em branco para nova inserção de dados." },
-      { nome: "Salvar Lançamento", acao: "salvar", descricao: "Persiste as informações inseridas ou editadas no banco de dados." },
+      { nome: "Salvar Lançamento", acao: "salvar", descricao: "Guarda as informações inseridas ou editadas." },
       { nome: "Imprimir Relatório", acao: "imprimir", descricao: "Gera a visualização PDF para impressão física dos dados." }
     ];
     let passos = [
@@ -347,7 +347,7 @@ const generateErpJson = (domain: string) => {
         titulo: `Como ${acao} no módulo ${mod}`,
         categoria: mod,
         tags: [mod.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ""), acao, `artigo_${articleId}`],
-        conteudo: `Este guia passo a passo descreve o procedimento operacional padrão para ${acao} registros na tela principal de ${mod.toLowerCase()}. Acesse a página no painel de navegação, certifique-se de preencher todos os dados essenciais e clique no botão correspondente. Recomenda-se realizar uma conferência de auditoria antes de efetivar qualquer confirmação definitiva no banco de dados.`
+        conteudo: `Este guia passo a passo descreve o procedimento operacional padrão para ${acao} registros na tela principal de ${mod.toLowerCase()}. Acesse a página no painel de navegação, certifique-se de preencher todos os dados essenciais e clique no botão correspondente. Recomenda-se realizar uma conferência de auditoria antes de efetivar qualquer confirmação definitiva do registro.`
       });
       articleId++;
       if (base_conhecimento.length >= 505) break;
@@ -1172,7 +1172,7 @@ export default function App() {
     const q1Text = `Qual é o objetivo principal do módulo de ${moduleName}?`;
     const q1Opts = [
       mod?.objetivo || `Gerenciar as atividades relacionadas a ${moduleName.toLowerCase()}.`,
-      `Auditar logs de segurança de rede e logins simultâneos do banco de dados.`,
+      `Auditar logs de segurança de rede e acessos simultâneos ao sistema.`,
       `Cadastrar novas chaves de acesso para APIs externas de faturamento.`
     ];
 
@@ -1835,7 +1835,7 @@ export default function App() {
   <div style="max-width: 500px; text-align: center;">
     <h1 style="font-size: 26px; font-weight: 900; margin-bottom: 12px; background: linear-gradient(135deg, #38BDF8, #38BDF8); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Widget de Ajuda Flutuante</h1>
     <p style="font-size: 14px; color: #94A3B8; margin-bottom: 24px; line-height: 1.6;">
-      Este arquivo contém o chat flutuante e a lógica de NLP offline baseada no banco de dados JSON escaneado.
+      Este arquivo contém o chat flutuante e a lógica de respostas offline baseada na base de conhecimento escaneada.
       **Funciona totalmente local, sem gastar tokens de IA, com áudio narração integrada!**
     </p>
     <div style="background-color: #101D33; border: 1px solid rgba(255, 255, 255, 0.06); padding: 18px; border-radius: 10px; font-size: 11px; text-align: left; color: #CBD5E1; line-height: 1.5; margin-bottom: 24px;">
