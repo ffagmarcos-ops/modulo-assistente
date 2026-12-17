@@ -13,6 +13,11 @@ import { fileURLToPath } from 'node:url';
 import { buildPlan, inspectPage, launchBrowser, runSession } from './agent.mjs';
 import { buildGuide, buildModulePlans, runPipeline } from './pipeline.mjs';
 import { listPlatforms, getAdapter } from './adapters/index.mjs';
+import {
+  initDb, getDbStatus, authenticate, changePassword, listUsers, createUser,
+  saveAssistant, saveTutorialMeta, saveUnanswered,
+  createSession, getSession, destroySession,
+} from './db.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.TUTORIAL_SERVER_PORT || 4317);
@@ -24,7 +29,7 @@ const sendJson = (res, status, obj) => {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
   });
   res.end(body);
 };
@@ -60,6 +65,13 @@ const FILE_TYPES = {
   mp4: ['tutorial.mp4', 'video/mp4'],
   srt: ['tutorial.srt', 'text/plain; charset=utf-8'],
   vtt: ['tutorial.vtt', 'text/vtt; charset=utf-8'],
+  roteiro: ['tutorial-roteiro-narracao.txt', 'text/plain; charset=utf-8'],
+};
+
+/* Usuário logado a partir do header Authorization: Bearer <token>. */
+const authUser = (req) => {
+  const h = req.headers.authorization || '';
+  return h.startsWith('Bearer ') ? getSession(h.slice(7)) : null;
 };
 
 const server = http.createServer(async (req, res) => {
@@ -71,7 +83,71 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/health') {
       let playwrightOk = true;
       try { await import('playwright'); } catch { playwrightOk = false; }
-      return sendJson(res, 200, { ok: true, servico: 'gravador-automatico', playwright: playwrightOk });
+      return sendJson(res, 200, {
+        ok: true, servico: 'gravador-automatico', playwright: playwrightOk,
+        banco: getDbStatus(), // { modo: 'mariadb'|'local', conectado, detalhe }
+      });
+    }
+
+    /* ---------------- Autenticação / usuários ----------------
+       Login padrão: admin / admin (troque após entrar). Com MariaDB
+       conectado, usuários vivem no banco; senão, em arquivo local. */
+    if (req.method === 'POST' && url.pathname === '/api/auth/login') {
+      const body = await readBody(req);
+      const user = await authenticate(body.login, body.senha);
+      if (!user) return sendJson(res, 401, { erro: 'Login ou senha incorretos.' });
+      const token = createSession(user);
+      return sendJson(res, 200, { token, usuario: user, banco: getDbStatus() });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/auth/me') {
+      const user = authUser(req);
+      if (!user) return sendJson(res, 401, { erro: 'Sessão expirada. Faça login de novo.' });
+      return sendJson(res, 200, { usuario: user, banco: getDbStatus() });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/auth/logout') {
+      const h = req.headers.authorization || '';
+      if (h.startsWith('Bearer ')) destroySession(h.slice(7));
+      return sendJson(res, 200, { ok: true });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/auth/change-password') {
+      const user = authUser(req);
+      if (!user) return sendJson(res, 401, { erro: 'Sessão expirada. Faça login de novo.' });
+      const body = await readBody(req);
+      const r = await changePassword(user.login, body.senhaAtual, body.novaSenha);
+      if (!r.ok) return sendJson(res, 400, { erro: r.erro });
+      return sendJson(res, 200, { ok: true });
+    }
+    if (url.pathname === '/api/usuarios' && (req.method === 'GET' || req.method === 'POST')) {
+      const user = authUser(req);
+      if (!user) return sendJson(res, 401, { erro: 'Sessão expirada. Faça login de novo.' });
+      if (user.papel !== 'admin') return sendJson(res, 403, { erro: 'Só administradores gerenciam usuários.' });
+      if (req.method === 'GET') return sendJson(res, 200, { usuarios: await listUsers(), banco: getDbStatus() });
+      const body = await readBody(req);
+      const r = await createUser(body);
+      if (!r.ok) return sendJson(res, 400, { erro: r.erro });
+      return sendJson(res, 201, { usuario: r.usuario });
+    }
+
+    /* Persistência principal no MariaDB (em modo local, responde
+       salvo:false e o portal continua guardando no navegador). */
+    if (req.method === 'POST' && url.pathname === '/api/assistentes') {
+      const body = await readBody(req);
+      const r = await saveAssistant({
+        sistema: body.sistema, urlOrigem: body.urlOrigem,
+        nomeAssistente: body.nomeAssistente, baseJson: body.baseJson,
+        criadoPor: authUser(req)?.login || '',
+      });
+      return sendJson(res, 200, r);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/tutoriais') {
+      const body = await readBody(req);
+      const r = await saveTutorialMeta({ ...body, criadoPor: authUser(req)?.login || '' });
+      return sendJson(res, 200, r);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/perguntas-sem-resposta') {
+      const body = await readBody(req);
+      const r = await saveUnanswered(body);
+      return sendJson(res, 200, r);
     }
 
     if (req.method === 'GET' && url.pathname === '/api/platforms') {
@@ -164,7 +240,27 @@ const server = http.createServer(async (req, res) => {
         videos: [], stopRequested: false, erro: null, duracaoSegundos: 0,
       };
       sessions.set(session.id, session);
-      runPipeline(session);
+      runPipeline(session).then(async () => {
+        // Persistência no MariaDB (se conectado): assistente + tutoriais.
+        try {
+          const salvo = await saveAssistant({
+            sistema: session.guide.sistema, urlOrigem: session.url,
+            nomeAssistente: session.guide.assistente?.nome || '',
+            baseJson: session.guide, criadoPor: '',
+          });
+          for (const v of session.videos || []) {
+            await saveTutorialMeta({
+              assistenteId: salvo.id || null, titulo: v.titulo, modulo: v.modulo,
+              tipo: 'automatico', duracaoSegundos: v.duracaoSegundos,
+              arquivoVideo: v.arquivo, arquivoSrt: v.legendaSrt || '',
+              arquivoVtt: v.legendaVtt || '', tempos: v.tempos,
+            });
+          }
+          if (salvo.salvo) session.log.push('[banco] Assistente e tutoriais salvos no MariaDB.');
+        } catch (e) {
+          session.log.push(`[banco] Não consegui salvar no MariaDB: ${e.message}`);
+        }
+      });
       return sendJson(res, 201, publicSession(session));
     }
 
@@ -192,7 +288,18 @@ const server = http.createServer(async (req, res) => {
         duracaoSegundos: 0,
       };
       sessions.set(session.id, session);
-      runSession(session); // assíncrono; progresso via GET
+      runSession(session).then(async () => {
+        try {
+          await saveTutorialMeta({
+            titulo: session.titulo, tipo: 'automatico',
+            duracaoSegundos: session.duracaoSegundos,
+            arquivoVideo: session.arquivos.video || '',
+            arquivoSrt: session.arquivos.srt || '',
+            arquivoVtt: session.arquivos.vtt || '',
+            tempos: session.tempos,
+          });
+        } catch { /* modo local: sem banco, segue o jogo */ }
+      }); // assíncrono; progresso via GET
       return sendJson(res, 201, publicSession(session));
     }
 
@@ -211,7 +318,7 @@ const server = http.createServer(async (req, res) => {
         const filePath = session.arquivos[parts[4]];
         if (!filePath) return sendJson(res, 404, { erro: 'Arquivo ainda não gerado.' });
         const ext = path.extname(filePath).slice(1);
-        const typeByExt = { webm: 'video/webm', mp4: 'video/mp4', pdf: 'application/pdf', zip: 'application/zip', json: 'application/json; charset=utf-8', html: 'text/html; charset=utf-8', srt: 'text/plain; charset=utf-8', vtt: 'text/vtt; charset=utf-8' };
+        const typeByExt = { webm: 'video/webm', mp4: 'video/mp4', pdf: 'application/pdf', zip: 'application/zip', json: 'application/json; charset=utf-8', html: 'text/html; charset=utf-8', srt: 'text/plain; charset=utf-8', vtt: 'text/vtt; charset=utf-8', txt: 'text/plain; charset=utf-8' };
         const filename = (session.fileNames && session.fileNames[parts[4]]) || (FILE_TYPES[parts[4]] || [path.basename(filePath)])[0];
         const type = typeByExt[ext] || 'application/octet-stream';
         const data = await readFile(filePath);
@@ -230,7 +337,10 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`Gravador Automático de Tutoriais rodando em http://localhost:${PORT}`);
-  console.log(`Página de demonstração: http://localhost:${PORT}/demo`);
+initDb().finally(() => {
+  server.listen(PORT, '127.0.0.1', () => {
+    console.log(`Gravador Automático de Tutoriais rodando em http://localhost:${PORT}`);
+    console.log(`Página de demonstração: http://localhost:${PORT}/demo`);
+    console.log(`Banco: ${getDbStatus().detalhe}`);
+  });
 });

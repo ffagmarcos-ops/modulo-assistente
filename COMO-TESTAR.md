@@ -30,8 +30,19 @@ npm run dev
 
 Depois abra no navegador o endereço que o Terminal 2 mostrar (geralmente http://localhost:5174).
 
+## Login
+A tela de login abre primeiro. Usuário padrão: **admin** · senha **admin** (senha padrão — troque após entrar, no botão com seu login no canto inferior esquerdo, onde o admin também cria outros usuários).
+- Com o Terminal 1 no ar, o login vai pelo backend. Sem backend, funciona um login local de demonstração no navegador (admin/admin) só para testar.
+
+## MariaDB (opcional)
+Sem banco, o Guia roda em modo local/demo e nada quebra. Para usar MariaDB:
+1. Crie o banco: `CREATE DATABASE guia CHARACTER SET utf8mb4;`
+2. Copie `.env.example` para `.env` e ajuste `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`.
+3. Rode `npm run server` — as tabelas (`usuarios`, `assistentes`, `tutoriais`, `perguntas_sem_resposta`) são criadas sozinhas e o admin é semeado. Schema manual em `server/schema.sql`.
+4. Confira em http://localhost:4317/health — o campo `banco.modo` mostra `mariadb` ou `local`.
+
 ## Roteiro rápido de teste
-1. Na tela inicial, clique em **Escanear Sistema** (ou abra um assistente salvo) para entrar no painel.
+1. Faça login com **admin / admin**. Na tela inicial, clique em **Escanear Sistema** (ou abra um assistente salvo) para entrar no painel.
 2. Aba **Tutoriais em Vídeo → Automático**: escolha a plataforma **Web**, informe a URL de um sistema seu e clique em varrer. Para testar sem sistema próprio, use a demonstração incluída: `http://localhost:4317/demo`.
 3. Revise os planos, depois gere o manual PDF e os vídeos em partes. Baixe o pacote .zip no final.
 4. Aba **Tutoriais em Vídeo → Manual**: grave um tutorial escolhendo a janela do seu software, com legenda passo a passo.
@@ -40,4 +51,4 @@ Depois abra no navegador o endereço que o Terminal 2 mostrar (geralmente http:/
 ## Observações
 - Ações perigosas (excluir, pagar, enviar) ficam bloqueadas sem sua confirmação.
 - Se o sistema pedir login, você loga manualmente na janela que abre — nenhuma senha é guardada.
-- Vídeos saem em WebM (e MP4 se tiver ffmpeg instalado), com legenda queimada + arquivos .srt/.vtt.
+- Todo vídeo sai com legenda **.srt** (tempos por passo, para gerar o áudio/narração depois num editor), .vtt e roteiro de narração .txt — no pacote .zip e com download individual. Vídeo em WebM (e MP4 se tiver ffmpeg instalado), legenda também queimada.

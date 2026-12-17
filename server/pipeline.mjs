@@ -348,9 +348,16 @@ export async function runPipeline(session) {
       session.fileNames[`legenda_${slug}_srt`] = `tutorial-${slug}.srt`;
       session.arquivos[`legenda_${slug}_vtt`] = sub.arquivos.vtt;
       session.fileNames[`legenda_${slug}_vtt`] = `tutorial-${slug}.vtt`;
+      if (sub.arquivos.roteiro) {
+        session.arquivos[`roteiro_${slug}`] = sub.arquivos.roteiro;
+        session.fileNames[`roteiro_${slug}`] = `tutorial-${slug}-roteiro-narracao.txt`;
+      }
       videosMeta.push({
         modulo: plan.modulo, titulo: plan.titulo,
         arquivo: `video-${slug}/tutorial-${slug}.webm`,
+        legendaSrt: `video-${slug}/tutorial-${slug}.srt`,
+        legendaVtt: `video-${slug}/tutorial-${slug}.vtt`,
+        roteiroNarracao: `video-${slug}/tutorial-${slug}-roteiro-narracao.txt`,
         duracaoSegundos: sub.duracaoSegundos, tempos: sub.tempos,
       });
       session.checklist.videos.push({ modulo: plan.modulo, titulo: plan.titulo, duracaoSegundos: sub.duracaoSegundos });
@@ -378,7 +385,7 @@ export async function runPipeline(session) {
       session.arquivos.pacote = zipPath;
       session.fileNames.pacote = `pacote-tutoriais-${slugify(guide.sistema)}.zip`;
       session.checklist.pacote = true;
-      log('Pacote .zip criado com JSON + PDF + vídeos + legendas + manifesto.');
+      log('Pacote .zip criado com JSON + PDF + vídeos + legendas .srt/.vtt + roteiros de narração + manifesto.');
     } else {
       log('Comando zip não disponível — baixe os itens individualmente pela tela de resultado.');
     }

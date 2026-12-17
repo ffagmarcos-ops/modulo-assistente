@@ -29,3 +29,7 @@ scratch/
 
 # Vídeos/pacotes gerados pelo Gravador Automático
 server/output/
+
+# Segredos e dados locais (nunca commitar)
+.env
+server/data-local.json

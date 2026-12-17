@@ -343,7 +343,7 @@ export function AutoTutorial({ defaultUrl, onImportGuide }: Props) {
               <li>{checklist.assistenteJson ? '✓' : '…'} 1–2. Base varrida + assistente em JSON</li>
               <li>{checklist.manualPdf ? '✓' : '…'} 3. Manual completo em PDF</li>
               <li>{checklist.videos.length ? '✓' : '…'} 4. Vídeos em partes, um por módulo{checklist.videos.length ? `: ${checklist.videos.map((v) => `${v.modulo} (${v.duracaoSegundos}s)`).join(', ')}` : ''}</li>
-              <li>{checklist.legendas ? '✓' : '…'} Legendas .srt/.vtt de cada parte (e legenda queimada no vídeo)</li>
+              <li>{checklist.legendas ? '✓' : '…'} Legenda .srt de cada vídeo (para gerar o áudio/narração depois num editor) + .vtt + roteiro .txt — e legenda queimada no vídeo</li>
               <li>{checklist.pacote ? '✓' : '…'} 5. Pacote .zip com tudo junto</li>
             </ul>
           )}
@@ -381,7 +381,7 @@ export function AutoTutorial({ defaultUrl, onImportGuide }: Props) {
       <p style={{ color: '#94A3B8', fontSize: '0.7rem', lineHeight: 1.7, margin: 0 }}>
         Segurança: o agente só navega em sistemas web que você indicar; nenhuma senha é pedida ou guardada
         (login é manual na janela visível); ações de excluir/pagar/enviar ficam bloqueadas sem sua confirmação.
-        Vídeo em WebM com legenda queimada + .srt/.vtt; cópia MP4 quando o ffmpeg está instalado.
+        Todo vídeo sai com legenda .srt (tempos por passo, para gerar o áudio depois num editor), .vtt e roteiro de narração .txt, incluídos no pacote .zip e com download individual acima; legenda também queimada no vídeo WebM, com cópia MP4 quando o ffmpeg está instalado.
         O portal em si roda em qualquer plataforma por ser web. Experimente com a página de demonstração: <code>{BACKEND}/demo</code>.
       </p>
     </div>

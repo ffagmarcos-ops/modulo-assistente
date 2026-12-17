@@ -90,6 +90,19 @@ function buildVtt(tempos: TutorialStepTiming[]): string {
   );
 }
 
+/* Roteiro de narração (.txt limpo) para gerar o áudio depois num editor,
+   junto com o .srt (mesmos tempos por passo). */
+function buildNarrationTxt(titulo: string, tempos: TutorialStepTiming[]): string {
+  return (
+    `Roteiro de narração — ${titulo}\n` +
+    'Gerado pelo Guia. Use junto com o arquivo .srt (mesmos tempos) para gerar o áudio num editor.\n\n' +
+    tempos
+      .map((t, i) => `[${formatTimestamp(t.inicio, ',')} --> ${formatTimestamp(t.fim, ',')}] Passo ${i + 1}: ${t.texto}`)
+      .join('\n\n') +
+    '\n'
+  );
+}
+
 function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -518,7 +531,7 @@ export function TutorialRecorder({ systemName, tutoriais, onSaveTutorial, onDele
         <p style={{ fontSize: '0.72rem', color: '#94A3B8', marginTop: '5px', lineHeight: 1.55 }}>
           Rode o seu software, escolha a janela dele no seletor do navegador e grave enquanto faz as ações.
           A legenda de cada passo é <strong style={{ color: '#F1F5F9' }}>queimada no vídeo</strong> (fica visível em
-          qualquer player) e você ainda baixa as legendas separadas em .srt/.vtt. O vídeo sai em{' '}
+          qualquer player) e você ainda baixa as legendas separadas em .srt/.vtt — o .srt serve para gerar o áudio/narração depois num editor, junto com o roteiro .txt. O vídeo sai em{' '}
           <strong style={{ color: '#F1F5F9' }}>WebM</strong> — abre no Chrome, Edge, VLC e YouTube; para WhatsApp,
           converta para MP4 se precisar.
         </p>
@@ -616,13 +629,19 @@ export function TutorialRecorder({ systemName, tutoriais, onSaveTutorial, onDele
                   className="btn btn-secondary"
                   onClick={() => downloadBlob(new Blob([buildSrt(tempos)], { type: 'text/plain;charset=utf-8' }), `${slugify(titulo)}.srt`)}
                 >
-                  Legendas .srt
+                  Legenda .srt (gerar áudio depois)
                 </button>
                 <button
                   className="btn btn-secondary"
                   onClick={() => downloadBlob(new Blob([buildVtt(tempos)], { type: 'text/vtt;charset=utf-8' }), `${slugify(titulo)}.vtt`)}
                 >
                   Legendas .vtt
+                </button>
+                <button
+                  className="btn btn-secondary"
+                  onClick={() => downloadBlob(new Blob([buildNarrationTxt(titulo, tempos)], { type: 'text/plain;charset=utf-8' }), `${slugify(titulo)}-roteiro-narracao.txt`)}
+                >
+                  Roteiro de narração (.txt)
                 </button>
                 <button className="btn btn-primary" onClick={handleSaveMeta}>
                   <i className="fas fa-save"></i> Salvar tutorial no assistente
@@ -739,6 +758,13 @@ export function TutorialRecorder({ systemName, tutoriais, onSaveTutorial, onDele
                   onClick={() => downloadBlob(new Blob([buildVtt(t.tempos)], { type: 'text/vtt;charset=utf-8' }), `${slugify(t.titulo)}.vtt`)}
                 >
                   .vtt
+                </button>
+                <button
+                  style={smallBtn}
+                  title="Roteiro de narração para gerar o áudio depois (use com o .srt)"
+                  onClick={() => downloadBlob(new Blob([buildNarrationTxt(t.titulo, t.tempos)], { type: 'text/plain;charset=utf-8' }), `${slugify(t.titulo)}-roteiro-narracao.txt`)}
+                >
+                  roteiro .txt
                 </button>
                 <button style={{ ...smallBtn, color: '#fca5a5' }} onClick={() => onDeleteTutorial(t.id)}>
                   Excluir

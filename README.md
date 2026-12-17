@@ -89,6 +89,16 @@ Aba **Editor e Backup**:
 
 ---
 
+### 8. 🔐 Login de usuários + MariaDB (opcional)
+- **Tela de login**: o portal abre pedindo usuário e senha. Padrão de primeiro acesso: **`admin` / `admin`** — é senha padrão, **troque após entrar** (botão com seu login no canto inferior esquerdo → trocar senha; admin também lista/cria usuários com papel admin/comum).
+- **Com MariaDB**: configure o `.env` (copie de `.env.example`: `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`) e rode `npm run server`. O backend (driver `mysql2`) cria as tabelas sozinho na primeira conexão e semeia o admin com senha hasheada (scrypt, nunca texto puro). Schema completo em `server/schema.sql` — tabelas `usuarios`, `assistentes`, `tutoriais` (metadados, incluindo caminho do `.srt`) e `perguntas_sem_resposta`. Para criar o banco na mão: `CREATE DATABASE guia CHARACTER SET utf8mb4;` e, se quiser, `mysql -u root -p guia < server/schema.sql`.
+- **Sem MariaDB (modo local/demo)**: nada quebra — o login vai pelo backend com arquivo local (`server/data-local.json`, só hashes) e os dados seguem no navegador; se nem o backend estiver no ar, há login local de demonstração no navegador (admin/admin) para testar. O `GET http://localhost:4317/health` informa o modo em `banco.modo` (`mariadb` ou `local`).
+- **Persistência**: com o banco conectado, o pipeline salva automaticamente o assistente gerado e os metadados de cada tutorial (vídeo, `.srt`, `.vtt`, tempos) no MariaDB; endpoints `POST /api/assistentes`, `POST /api/tutoriais` e `POST /api/perguntas-sem-resposta` também gravam quando o banco está ativo (em modo local respondem `salvo:false` sem erro).
+- **Limitação honesta**: login só no frontend não é segurança forte — para uso real com clientes, rode backend + MariaDB e troque a senha padrão.
+
+### 9. 🎞️ Legenda .srt em todo vídeo (para gerar o áudio depois)
+Todo vídeo gerado — automático ou manual — sai acompanhado de **legenda `.srt`** com os tempos de cada passo, mais `.vtt` e **roteiro de narração `.txt`** (texto limpo por passo). No modo automático eles vão dentro do pacote `.zip` e também têm download individual na tela de resultado; no gravador manual, os botões de download ficam junto do vídeo pronto e dos tutoriais salvos. Objetivo: importar o `.srt` num editor/TTS e gerar a narração sincronizada depois.
+
 ## 📂 Estrutura de Pastas e Arquivos
 
 O projeto segue a estrutura padrão de uma aplicação React moderna construída com Vite e TypeScript:

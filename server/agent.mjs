@@ -192,6 +192,13 @@ export const buildSrt = (tempos) =>
 export const buildVtt = (tempos) =>
   'WEBVTT\n\n' + tempos.map((t) => `${ts(t.inicio, '.')} --> ${ts(t.fim, '.')}\n${t.texto}\n`).join('\n');
 
+/* Roteiro de narração (.txt limpo, um passo por bloco) para gerar o áudio
+   depois num editor/TTS a partir das legendas. */
+export const buildNarrationTxt = (titulo, tempos) =>
+  `Roteiro de narração — ${titulo}\n` +
+  `Gerado pelo Guia. Use junto com o arquivo .srt (mesmos tempos) para gerar o áudio num editor.\n\n` +
+  tempos.map((t, i) => `[${ts(t.inicio, ',')} --> ${ts(t.fim, ',')}] Passo ${i + 1}: ${t.texto}`).join('\n\n') + '\n';
+
 /* Faixa de legenda injetada na página — sai queimada no vídeo gravado. */
 async function showCaption(page, titulo, texto, passo, total) {
   await page.evaluate(
@@ -382,12 +389,20 @@ export async function runSession(session) {
     await rename(path.join(dir, webm), videoPath);
     session.arquivos.video = videoPath;
 
+    // Legendas SEMPRE acompanham o vídeo: .srt + .vtt (tempos por passo,
+    // para gerar o áudio/narração depois num editor) + roteiro .txt limpo.
+    // Garante fim > início em cada legenda (SRT válido em qualquer editor).
+    session.tempos = session.tempos.map((t) => ({ ...t, fim: Math.max(t.fim, t.inicio + 0.5) }));
     const srtPath = path.join(dir, `${base}.srt`);
     const vttPath = path.join(dir, `${base}.vtt`);
+    const roteiroPath = path.join(dir, `${base}-roteiro-narracao.txt`);
     await writeFile(srtPath, buildSrt(session.tempos), 'utf8');
     await writeFile(vttPath, buildVtt(session.tempos), 'utf8');
+    await writeFile(roteiroPath, buildNarrationTxt(session.titulo || base, session.tempos), 'utf8');
     session.arquivos.srt = srtPath;
     session.arquivos.vtt = vttPath;
+    session.arquivos.roteiro = roteiroPath;
+    log('Legendas .srt/.vtt + roteiro de narração .txt gerados (use o .srt para gerar o áudio depois).');
 
     // Cópia MP4 via ffmpeg (a legenda já está queimada pela faixa sobreposta).
     const mp4Path = path.join(dir, `${base}.mp4`);
