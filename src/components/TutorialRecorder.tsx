@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { avatarFoto, type AssistantGender } from '../assistantIdentity';
 
 /* ==========================================================================
    GRAVADOR DE TUTORIAIS EM VÍDEO
@@ -26,6 +27,8 @@ export interface TutorialMeta {
 }
 
 interface Props {
+  assistantName?: string;
+  assistantGender?: AssistantGender;
   systemName: string;
   tutoriais: TutorialMeta[];
   onSaveTutorial: (meta: TutorialMeta) => void;
@@ -125,7 +128,7 @@ function slugify(text: string): string {
   );
 }
 
-export function TutorialRecorder({ systemName, tutoriais, onSaveTutorial, onDeleteTutorial }: Props) {
+export function TutorialRecorder({ assistantName = 'Sofia', assistantGender = 'feminino', systemName, tutoriais, onSaveTutorial, onDeleteTutorial }: Props) {
   const [titulo, setTitulo] = useState(`Tutorial — ${systemName}`);
   const [passos, setPassos] = useState<string[]>([
     'Bem-vindo! Neste tutorial você vai aprender o passo a passo.',
@@ -159,6 +162,14 @@ export function TutorialRecorder({ systemName, tutoriais, onSaveTutorial, onDele
   const currentStepRef = useRef(0);
   const passosRef = useRef(passos);
   const tituloRef = useRef(titulo);
+  const identityRef = useRef({ nome: assistantName, genero: assistantGender });
+  const avatarImgRef = useRef<HTMLImageElement | null>(null);
+  useEffect(() => {
+    identityRef.current = { nome: assistantName, genero: assistantGender };
+    const img = new Image();
+    img.src = avatarFoto(assistantGender);
+    avatarImgRef.current = img;
+  }, [assistantName, assistantGender]);
 
   useEffect(() => {
     statusRef.current = status;
@@ -234,15 +245,31 @@ export function TutorialRecorder({ systemName, tutoriais, onSaveTutorial, onDele
     const idx = Math.min(currentStepRef.current, Math.max(0, steps.length - 1));
     const caption = steps[idx] || '';
 
+    // Avatar circular + nome do assistente (personalizado antes da gravação)
+    const textX = 128;
+    const img = avatarImgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(66, CANVAS_H - subtitleH / 2, 40, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(img, 26, CANVAS_H - subtitleH / 2 - 40, 80, 80);
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(66, CANVAS_H - subtitleH / 2, 40, 0, Math.PI * 2);
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
     ctx.fillStyle = '#7DD3FC';
     ctx.font = '800 18px Outfit, Inter, system-ui, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText(steps.length ? `PASSO ${idx + 1} DE ${steps.length}` : 'SEM ROTEIRO', 28, CANVAS_H - subtitleH + 26);
+    ctx.fillText(`${identityRef.current.nome}  •  ${steps.length ? `PASSO ${idx + 1} DE ${steps.length}` : 'SEM ROTEIRO'}`, textX, CANVAS_H - subtitleH + 26);
 
     // Quebra de linha da legenda
     ctx.fillStyle = '#ffffff';
     ctx.font = '700 30px Outfit, Inter, system-ui, sans-serif';
-    const maxWidth = CANVAS_W - 56;
+    const maxWidth = CANVAS_W - 128 - 28;
     const words = caption.split(/\s+/).filter(Boolean);
     const lines: string[] = [];
     let line = '';
@@ -257,7 +284,7 @@ export function TutorialRecorder({ systemName, tutoriais, onSaveTutorial, onDele
     }
     if (line) lines.push(line);
     lines.slice(0, 2).forEach((l, i) => {
-      ctx.fillText(l, 28, CANVAS_H - subtitleH + 62 + i * 36);
+      ctx.fillText(l, 128, CANVAS_H - subtitleH + 62 + i * 36);
     });
     ctx.textBaseline = 'alphabetic';
   }, [elapsedNow]);

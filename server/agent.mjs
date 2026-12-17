@@ -19,6 +19,7 @@ import { mkdir, writeFile, rename, readdir, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { normalizeAssistantIdentity } from './assistantIdentity.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const OUTPUT_DIR = path.join(__dirname, 'output');
@@ -200,9 +201,9 @@ export const buildNarrationTxt = (titulo, tempos) =>
   tempos.map((t, i) => `[${ts(t.inicio, ',')} --> ${ts(t.fim, ',')}] Passo ${i + 1}: ${t.texto}`).join('\n\n') + '\n';
 
 /* Faixa de legenda injetada na página — sai queimada no vídeo gravado. */
-async function showCaption(page, titulo, texto, passo, total) {
+async function showCaption(page, titulo, texto, passo, total, assistente) {
   await page.evaluate(
-    ({ titulo, texto, passo, total }) => {
+    ({ titulo, texto, passo, total, assistente }) => {
       let bar = document.getElementById('__tutorial_caption__');
       if (!bar) {
         bar = document.createElement('div');
@@ -213,13 +214,18 @@ async function showCaption(page, titulo, texto, passo, total) {
           'color:#fff;font-family:Arial,Helvetica,sans-serif;padding:34px 48px 26px;text-align:center;';
         document.documentElement.appendChild(bar);
       }
-      bar.innerHTML =
-        `<div style="font-size:15px;letter-spacing:2px;color:#38BDF8;font-weight:700;margin-bottom:6px">` +
-        `${titulo.replace(/</g, '&lt;')} &nbsp;•&nbsp; PASSO ${passo} DE ${total}</div>` +
+      const escHtml = (v) => String(v || '').replace(/</g, '&lt;');
+      const avatar = assistente?.avatar?.fotoDataUri
+        ? `<div style="display:flex;align-items:center;gap:14px;justify-content:center;margin-bottom:8px">` +
+          `<img src="${assistente.avatar.fotoDataUri}" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #38BDF8;box-shadow:0 4px 16px rgba(0,0,0,.6)"/>` +
+          `<div style="text-align:left"><div style="font-size:24px;font-weight:800;color:#F1F5F9;text-shadow:0 2px 8px rgba(0,0,0,.8)">${escHtml(assistente.nome)}</div>` +
+          `<div style="font-size:13px;letter-spacing:2px;color:#38BDF8;font-weight:700">${escHtml(titulo)} &nbsp;•&nbsp; PASSO ${passo} DE ${total}</div></div></div>`
+        : `<div style="font-size:15px;letter-spacing:2px;color:#38BDF8;font-weight:700;margin-bottom:6px">${escHtml(titulo)} &nbsp;•&nbsp; PASSO ${passo} DE ${total}</div>`;
+      bar.innerHTML = avatar +
         `<div style="font-size:30px;line-height:1.3;font-weight:700;text-shadow:0 2px 8px rgba(0,0,0,.8)">` +
-        `${texto.replace(/</g, '&lt;')}</div>`;
+        `${escHtml(texto)}</div>`;
     },
-    { titulo, texto, passo, total },
+    { titulo, texto, passo, total, assistente },
   ).catch(() => {});
 }
 
@@ -298,6 +304,8 @@ export async function runSession(session) {
     session.log.push(`[${new Date().toLocaleTimeString('pt-BR')}] ${msg}`);
   };
 
+  // Garante foto+nome na legenda mesmo se veio só {nome, genero} da UI
+  session.assistente = normalizeAssistantIdentity(session.assistente);
   let browser;
   try {
     session.status = 'executando';
@@ -318,7 +326,7 @@ export async function runSession(session) {
 
     if (session.loginWaitSeconds > 0) {
       log(`Pausa de ${session.loginWaitSeconds}s para login manual (nenhuma senha é armazenada).`);
-      await showCaption(page, session.titulo, 'Faça login manualmente nesta janela, se o sistema pedir. O tutorial começa em seguida.', 0, total);
+      await showCaption(page, session.titulo, 'Faça login manualmente nesta janela, se o sistema pedir. O tutorial começa em seguida.', 0, total, session.assistente);
       await page.waitForTimeout(session.loginWaitSeconds * 1000);
     }
 
@@ -326,7 +334,7 @@ export async function runSession(session) {
       if (session.stopRequested) { log('Parada solicitada pelo usuário.'); break; }
       const action = session.actions[i];
       const inicio = elapsed();
-      await showCaption(page, session.titulo, action.explicacao, i + 1, total);
+      await showCaption(page, session.titulo, action.explicacao, i + 1, total, session.assistente);
       log(`Passo ${i + 1}/${total}: ${action.explicacao}`);
 
       try {
@@ -335,7 +343,7 @@ export async function runSession(session) {
           await page.waitForTimeout(readingTimeMs(action.explicacao));
         } else if (action.tipo === 'goto') {
           await page.goto(action.alvo || session.url, { waitUntil: 'domcontentloaded', timeout: 45000 });
-          await showCaption(page, session.titulo, action.explicacao, i + 1, total);
+          await showCaption(page, session.titulo, action.explicacao, i + 1, total, session.assistente);
           await page.waitForTimeout(readingTimeMs(action.explicacao));
         } else if (action.tipo === 'click') {
           const loc = await findClickable(page, action.alvo);
@@ -346,7 +354,7 @@ export async function runSession(session) {
             await highlight(page, loc);
             await loc.click({ timeout: 8000 });
             await page.waitForLoadState('domcontentloaded', { timeout: 8000 }).catch(() => {});
-            await showCaption(page, session.titulo, action.explicacao, i + 1, total);
+            await showCaption(page, session.titulo, action.explicacao, i + 1, total, session.assistente);
             await page.waitForTimeout(readingTimeMs(action.explicacao));
           }
         } else if (action.tipo === 'fill') {

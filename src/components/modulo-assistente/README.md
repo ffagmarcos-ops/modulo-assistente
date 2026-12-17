@@ -106,3 +106,8 @@ O arquivo `assistant_guide.json` funciona como o banco de dados dinâmico de aju
 * **Filtro por Perfis (Roles):** Se um módulo do seu app é visível apenas para administradores, coloque `"roles": ["admin"]`. O componente filtrará automaticamente e apenas usuários com esse perfil visualizarão o respectivo card de ajuda.
 * **Flexibilidade de Navegação:** O callback `onNavigate` repassa a chave do `modulo` quando clicado. Isso significa que você pode mapear qualquer rotina de troca de tela (como React Router `navigate('/caminho')` ou alteração de abas de estado).
 * **Manutenção Limpa:** Se você adicionar uma nova tela no futuro, basta criar uma nova entrada na lista de `"passos"` do JSON com as respectivas instruções. O menu de navegação e os cards serão desenhados automaticamente!
+
+
+## 👤 Foto e nome do assistente
+
+O JSON gerado pelo Guia traz o bloco `assistente` com `nome`, `genero`, `saudacao` e `avatar.fotoDataUri` (foto embutida em base64). O Drawer usa isso para mostrar a foto circular + o nome no cabeçalho e responder no chat por FAQ, módulos, base de conhecimento e `texto_manual`. Se o JSON não tiver foto, ele volta para o ícone padrão. Para trocar o rosto/nome, gere o JSON de novo no Guia escolhendo o avatar antes da varredura, ou edite `assistente.nome`/`avatar.fotoDataUri` no JSON.

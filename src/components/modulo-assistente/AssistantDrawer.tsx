@@ -69,9 +69,13 @@ interface GuideData {
   versao: string;
   assistente: {
     nome: string;
+    genero?: 'masculino' | 'feminino';
+    avatar?: { tipo?: string; arquivo?: string; fotoDataUri?: string };
     personalidade: string;
     idioma: string;
+    saudacao?: string;
   };
+  texto_manual?: string;
   modulos?: Modulo[];
   base_conhecimento?: Artigo[];
   faq?: FaqItem[];
@@ -194,6 +198,31 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
           }
         }
       }
+      if (matchedResponse.startsWith('Desculpe')) {
+        const q = userText.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const words = q.split(/\W+/).filter((w) => w.length > 3);
+        const score = (txt: string) => {
+          const t = (txt || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          return words.filter((w) => t.includes(w)).length;
+        };
+        const modulo = (guide.modulos || [])
+          .map((m) => ({ m, s: score(`${m.nome} ${m.descricao} ${m.telas?.[0]?.passos?.join(' ') || ''}`) }))
+          .sort((a, b) => b.s - a.s)[0];
+        const artigo = (guide.base_conhecimento || [])
+          .map((a) => ({ a, s: score(`${a.titulo} ${a.conteudo}`) }))
+          .sort((x, y) => y.s - x.s)[0];
+        if (modulo && modulo.s > 0 && (!artigo || modulo.s >= artigo.s)) {
+          const t = modulo.m.telas?.[0];
+          matchedResponse = `${modulo.m.nome}: ${modulo.m.descricao}` +
+            (t?.passos?.length ? `\n\nPasso a passo:\n${t.passos.map((p, i) => `${i + 1}. ${p}`).join('\n')}` : '');
+        } else if (artigo && artigo.s > 0) {
+          matchedResponse = `${artigo.a.titulo}\n\n${artigo.a.conteudo}`;
+        } else if (guide.texto_manual && score(guide.texto_manual) > 0) {
+          const paragrafo = guide.texto_manual.split('\n').filter(Boolean)
+            .map((p) => ({ p, s: score(p) })).sort((a, b) => b.s - a.s)[0];
+          if (paragrafo && paragrafo.s > 0) matchedResponse = paragrafo.p;
+        }
+      }
 
       setChatMessages(prev => [...prev, { sender: 'assistant', text: matchedResponse }]);
     }, 800);
@@ -275,24 +304,24 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
         {/* Header */}
         <div style={headerStyle}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div style={{
-              width: '32px',
-              height: '32px',
-              borderRadius: '8px',
-              backgroundColor: '#2563EB',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 0 15px rgba(37, 99, 235, 0.4)'
-            }}>
-              <i className="fas fa-brain" style={{ color: '#fff', fontSize: '0.9rem' }}></i>
-            </div>
+            {guide.assistente?.avatar?.fotoDataUri ? (
+              <img src={guide.assistente.avatar.fotoDataUri} alt={guide.assistente.nome}
+                style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover', border: '2px solid #38BDF8', boxShadow: '0 0 15px rgba(37, 99, 235, 0.4)' }} />
+            ) : (
+              <div style={{
+                width: '44px', height: '44px', borderRadius: '50%', backgroundColor: '#2563EB',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                boxShadow: '0 0 15px rgba(37, 99, 235, 0.4)'
+              }}>
+                <i className="fas fa-brain" style={{ color: '#fff', fontSize: '0.9rem' }}></i>
+              </div>
+            )}
             <div>
-              <h3 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800 }}>
-                {guide.sistema || guide.nome_sistema} Assistant
+              <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800 }}>
+                {guide.assistente?.nome || 'Assistente'}
               </h3>
               <span style={{ fontSize: '0.65rem', color: '#94A3B8' }}>
-                Powered by {guide.assistente?.nome || 'Keystone AI'} (v{guide.versao || '1.0'})
+                Seu guia no {guide.sistema || guide.nome_sistema} (v{guide.versao || '1.0'})
               </span>
             </div>
           </div>

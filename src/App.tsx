@@ -4,6 +4,8 @@ import { TutorialRecorder, type TutorialMeta } from './components/TutorialRecord
 import { AutoTutorial } from './components/AutoTutorial';
 import { KnowledgeEditor, unansweredStorageKey } from './components/KnowledgeEditor';
 import { BackupPanel } from './components/BackupPanel';
+import { AssistantIdentityPicker } from './components/AssistantIdentityPicker';
+import { applyAssistantIdentity, avatarFoto, identityFromGuide, DEFAULT_ASSISTANT_NAME, DEFAULT_ASSISTANT_GENDER, type AssistantGender } from './assistantIdentity';
 
 /* ==========================================================================
    GUIA DE ARQUITETURA E ORIENTAÇÃO - PORTAL DO ASSISTENTE VIRTUAL
@@ -482,8 +484,21 @@ export default function App() {
   const [generatedJson, setGeneratedJson] = useState<any>(null);
 
   // Configurable Assistant State
-  const [assistantName, setAssistantName] = useState('Keystone AI');
-  const [assistantGender, setAssistantGender] = useState<'masculino' | 'feminino'>('feminino');
+  const [assistantName, setAssistantName] = useState<string>(() => {
+    try { return JSON.parse(localStorage.getItem('guia_assistant_identity') || '{}').nome || DEFAULT_ASSISTANT_NAME; }
+    catch { return DEFAULT_ASSISTANT_NAME; }
+  });
+  const [assistantGender, setAssistantGender] = useState<AssistantGender>(() => {
+    try { return JSON.parse(localStorage.getItem('guia_assistant_identity') || '{}').genero === 'masculino' ? 'masculino' : DEFAULT_ASSISTANT_GENDER; }
+    catch { return DEFAULT_ASSISTANT_GENDER; }
+  });
+  // Nome + rosto escolhidos ANTES da varredura; valem p/ chat, JSON, manual, vídeos e widget
+  const handleAssistantIdentity = (nome: string, genero: AssistantGender) => {
+    setAssistantName(nome);
+    setAssistantGender(genero);
+    try { localStorage.setItem('guia_assistant_identity', JSON.stringify({ nome, genero })); } catch { /* segue */ }
+    if (generatedJson) setGeneratedJson((prev: any) => (prev ? applyAssistantIdentity(prev, nome, genero) : prev));
+  };
   const [supplementaryText, setSupplementaryText] = useState('');
 
   // Repositório de Assistentes Salvos
@@ -521,11 +536,7 @@ export default function App() {
             supplementaryText,
             json: {
               ...item.json,
-              assistente: {
-                ...item.json.assistente,
-                nome: assistantName,
-                personalidade: `Especialista em ERP (${assistantGender === 'masculino' ? 'Lucas' : 'Sofia'})`
-              },
+              assistente: applyAssistantIdentity(item.json, assistantName, assistantGender).assistente,
               texto_manual: supplementaryText
             }
           };
@@ -661,8 +672,9 @@ export default function App() {
     setScannedUrl(first.url);
     setInputUrl(first.url);
     setGeneratedJson(first.json);
-    setAssistantName(first.assistantName);
-    setAssistantGender(first.assistantGender);
+    const identImport = identityFromGuide(first.json);
+    setAssistantName(first.assistantName || identImport.nome);
+    setAssistantGender(first.assistantGender || identImport.genero);
     setSupplementaryText(first.supplementaryText || '');
     setIsScanning(false);
     setIsScanned(true);
@@ -702,21 +714,15 @@ export default function App() {
   const handleScanComplete = () => {
     let data = generateErpJson(scannedUrl);
     
-    // Inject dynamic names into generated guide JSON
-    data.assistente.nome = assistantName;
-    data.assistente.personalidade = `Especialista em ERP (${assistantGender === 'masculino' ? 'Lucas' : 'Sofia'})`;
+    // Identidade escolhida ANTES da varredura (nome + foto embutida no JSON)
+    data = applyAssistantIdentity(data, assistantName, assistantGender);
     data.texto_manual = supplementaryText;
     
     // Enrich with uploaded readme content
     if (uploadedReadme) {
       data = enrichJsonWithReadme(data, uploadedReadme);
-      // Adapt settings if system name was customized in README
-      if (data.sistema !== 'SISTEMA ERP' && data.sistema !== 'KEYSTONE ERP') {
-        data.assistente.nome = `${data.sistema} AI`;
-        if (assistantName === 'Keystone AI' || assistantName === 'ERP Assistant') {
-          setAssistantName(`${data.sistema} AI`);
-        }
-      }
+      // O nome/rosto escolhidos pelo usuário NUNCA são sobrescritos pelo README
+      data = applyAssistantIdentity(data, assistantName, assistantGender);
     }
 
     const newAssistant = {
@@ -1464,7 +1470,8 @@ export default function App() {
   // Export JSON file
   const downloadJson = () => {
     if (!generatedJson) return;
-    const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(generatedJson, null, 2))}`;
+    const guideFinal = applyAssistantIdentity(generatedJson, assistantName, assistantGender);
+    const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(guideFinal, null, 2))}`;
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute('href', jsonString);
     downloadAnchor.setAttribute('download', 'assistant_guide.json');
@@ -1484,7 +1491,8 @@ export default function App() {
   const downloadWidget = () => {
     if (!generatedJson) return;
 
-    const systemName = generatedJson.sistema;
+    const guideFinal = applyAssistantIdentity(generatedJson, assistantName, assistantGender);
+    const systemName = guideFinal.sistema;
     
     // Self-contained responsive floating widget file
     const widgetHtml = `<!DOCTYPE html>
@@ -1530,7 +1538,7 @@ export default function App() {
       box-shadow: 0 8px 24px rgba(37, 99, 235, 0.5);
     }
     .agy-chat-trigger.active {
-      transform: scale(0.9) rotate(90deg);
+      transform: scale(0.92); /* foto do assistente não gira */
       background: #1f1f2e;
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
     }
@@ -1831,21 +1839,23 @@ export default function App() {
       **Funciona totalmente local, sem gastar tokens de IA, com áudio narração integrada!**
     </p>
     <div style="background-color: #101D33; border: 1px solid rgba(255, 255, 255, 0.06); padding: 18px; border-radius: 10px; font-size: 11px; text-align: left; color: #CBD5E1; line-height: 1.5; margin-bottom: 24px;">
-      <strong>Como integrar em seu próprio sistema:</strong><br>
-      1. Abra este arquivo no editor e copie as tags <code style="color: #38BDF8;">&lt;style&gt;</code> e a tag <code style="color: #38BDF8;">&lt;div class="agy-widget-container"&gt;</code>.<br>
-      2. Cole ambas no final do arquivo HTML do seu ERP (logo antes do fechamento da tag <code style="color: #38BDF8;">&lt;/body&gt;</code>).<br>
-      3. Adicione o FontAwesome link na seção <code style="color: #38BDF8;">&lt;head&gt;</code> caso os ícones de áudio não carreguem.
+      <strong>Como incorporar este chat no sistema do cliente:</strong><br>
+      1. Este arquivo é autossuficiente: já traz a foto e o nome do assistente (<strong>${assistantName}</strong>) e toda a base de conhecimento embutidos — não precisa de servidor nem de arquivos extras.<br>
+      2. Para testar, basta abrir este arquivo no navegador e clicar na foto no canto inferior direito.<br>
+      3. Para colocar dentro do seu sistema, copie o bloco <code style="color: #38BDF8;">&lt;style&gt;</code>, a <code style="color: #38BDF8;">&lt;div class="agy-widget-container"&gt;</code> e a tag <code style="color: #38BDF8;">&lt;script&gt;</code> deste arquivo e cole no final do HTML do sistema (antes de <code style="color: #38BDF8;">&lt;/body&gt;</code>).<br>
+      4. Opcional: link do FontAwesome no <code style="color: #38BDF8;">&lt;head&gt;</code> para os ícones de áudio.
     </div>
     
-    <span style="font-size: 12px; color: #2563EB; font-weight: 700;">➔ Teste o chat flutuante e a narração de voz clicando no balão lilás no canto inferior direito!</span>
+    <span style="font-size: 12px; color: #2563EB; font-weight: 700;">➔ Teste o chat flutuante e a narração de voz clicando na foto do assistente no canto inferior direito!</span>
   </div>
 
   <!-- FLOATING CHAT WIDGET CONTAINER -->
   <div class="agy-widget-container" id="agy-chat-widget">
     
     <!-- Bubble Trigger Button -->
-    <button class="agy-chat-trigger" id="agy-trigger-btn">
-      <i class="fas fa-comment-dots" id="agy-trigger-icon"></i>
+    <button class="agy-chat-trigger" id="agy-trigger-btn" title="Falar com ${assistantName}" style="overflow:hidden;padding:0">
+      <img src="${avatarFoto(assistantGender)}" alt="${assistantName}" style="width:100%;height:100%;object-fit:cover;display:block" />
+      <i class="fas fa-chevron-down" id="agy-trigger-icon" style="display:none"></i>
     </button>
 
     <!-- Chat Window Popup -->
@@ -1853,23 +1863,7 @@ export default function App() {
       <!-- Header -->
       <div class="agy-chat-header">
         <div class="agy-chat-avatar" id="agy-avatar-container">
-          ${assistantGender === 'masculino' ? `
-            <svg viewBox="0 0 100 100" style="width:100%; height:100%; display:block;">
-              <circle cx="50" cy="50" r="50" fill="#2b1b54" />
-              <path d="M50 15a18 18 0 0 0-18 18c0 14 18 32 18 32s18-18 18-32a18 18 0 0 0-18-18z" fill="#2563EB"/>
-              <circle cx="50" cy="32" r="10" fill="#fbc3a6" />
-              <path d="M50 48c-12 0-22 6-25 15h50c-3-9-13-15-25-15z" fill="#38BDF8" />
-              <rect x="42" y="38" width="16" height="6" fill="#2563EB" rx="2" />
-            </svg>
-          ` : `
-            <svg viewBox="0 0 100 100" style="width:100%; height:100%; display:block;">
-              <circle cx="50" cy="50" r="50" fill="#1b2554" />
-              <path d="M50 12c-12 0-22 10-22 22 0 15 22 36 22 36s22-21 22-36c0-12-10-22-22-22z" fill="#ff007f"/>
-              <circle cx="50" cy="30" r="10" fill="#ffd1b3" />
-              <path d="M50 46c-11 0-20 5-23 13h46c-3-8-12-13-23-13z" fill="#38BDF8" />
-              <path d="M28 32c0-8 6-14 14-14h16c8 0 14 6 14 14v6H28v-6z" fill="#ff007f" />
-            </svg>
-          `}
+          <img src="${avatarFoto(assistantGender)}" alt="${assistantName}" style="width:100%;height:100%;object-fit:cover;display:block" />
         </div>
         <div class="agy-chat-title-group">
           <div class="agy-chat-title">${assistantName}</div>
@@ -1922,9 +1916,10 @@ export default function App() {
 
   <script>
     // Embedded JSON database generated from scanning
-    const WIDGET_GUIDE = ${JSON.stringify(generatedJson, null, 2)};
+    const WIDGET_GUIDE = ${JSON.stringify(guideFinal, null, 2)};
     const ASSISTANT_NAME = "${assistantName}";
     const ASSISTANT_GENDER = "${assistantGender}";
+    const ASSISTANT_AVATAR = "${avatarFoto(assistantGender)}"; // foto embutida (base64)
 
     // State Variables
     let isChatOpen = false;
@@ -1950,11 +1945,11 @@ export default function App() {
       if (isChatOpen) {
         chatPopup.classList.add('open');
         triggerBtn.classList.add('active');
-        triggerIcon.className = 'fas fa-chevron-down';
+        triggerIcon.className = 'fas fa-chevron-down'; triggerBtn.style.outline = '3px solid #38BDF8';
       } else {
         chatPopup.classList.remove('open');
         triggerBtn.classList.remove('active');
-        triggerIcon.className = 'fas fa-comment-dots';
+        triggerIcon.className = 'fas fa-comment-dots'; triggerBtn.style.outline = 'none';
         stopSpeaking();
       }
     }
@@ -2120,7 +2115,7 @@ export default function App() {
           \`⌨️ **Campos importantes:**\\n\` +
           t.campos.map(c => \`  • **\${c.nome}** (\${c.tipo}): \${c.descricao} *\${c.obrigatorio ? '(Obrigatório)' : '(Opcional)'}*\`).join('\\n') + '\\n\\n' +
           \`🖱️ **Ações e Botões:**\\n\` +
-          t.botoes.map(b => \`  • **\${b.nome}** (Ação: \`\\\`\${b.acao}\`\\\`): \${b.descricao}\`).join('\\n') + '\\n\\n' +
+          t.botoes.map(b => \`  • **\${b.nome}** (Ação: "\${b.acao}"): \${b.descricao}\`).join('\\n') + '\\n\\n' +
           \`⚠️ **Erros a Evitar:**\\n\` +
           t.erros_comuns.map(e => \`  • \${e}\`).join('\\n');
       } else if (matchedFlow) {
@@ -2440,6 +2435,10 @@ export default function App() {
               Nosso rastreador inteligente analisa a URL do seu sistema, mapeia todas as telas, inputs e botões operacionais, e constrói instantaneamente uma base completa com mais de 500 artigos, FAQs e 1000 gatilhos de chat estruturados.
             </p>
 
+            <div style={{ width: '100%', maxWidth: '900px', marginBottom: '24px', flexShrink: 0 }}>
+              <AssistantIdentityPicker nome={assistantName} genero={assistantGender} onChange={handleAssistantIdentity} />
+            </div>
+
             {/* Grid de Assistentes Salvos (Repositório) */}
             {savedAssistants.length > 0 && (
               <div style={{
@@ -2489,7 +2488,8 @@ export default function App() {
                           URL: {assistant.url}
                         </span>
                         <span style={{ display: 'block', fontSize: '0.65rem', color: '#CBD5E1', marginTop: '8px' }}>
-                          👤 Assistente: <strong>{assistant.assistantName}</strong> ({assistant.assistantGender === 'masculino' ? 'Lucas' : 'Sofia'})
+                          <img src={assistant.json?.assistente?.avatar?.fotoDataUri || avatarFoto(assistant.assistantGender || 'feminino')} alt="" style={{ width: 22, height: 22, borderRadius: '50%', objectFit: 'cover', verticalAlign: 'middle', marginRight: 6 }} />
+                          Assistente: <strong>{assistant.assistantName}</strong>
                         </span>
                       </div>
 
@@ -2636,45 +2636,7 @@ export default function App() {
                   borderRadius: '8px',
                   border: '1px solid rgba(255,255,255,0.04)'
                 }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.55rem', color: '#94A3B8', textTransform: 'uppercase', marginBottom: '4px', fontWeight: 800 }}>Nome do Assistente</label>
-                    <input 
-                      type="text" 
-                      value={assistantName} 
-                      onChange={(e) => {
-                        setAssistantName(e.target.value);
-                        if (generatedJson) {
-                          generatedJson.assistente.nome = e.target.value;
-                        }
-                      }}
-                      style={{ width: '100%', padding: '6px', fontSize: '0.72rem', backgroundColor: '#060C18', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '4px', color: '#fff', outline: 'none' }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.55rem', color: '#94A3B8', textTransform: 'uppercase', marginBottom: '4px', fontWeight: 800 }}>Avatar / Gênero</label>
-                    <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                      <label style={{ fontSize: '0.68rem', color: '#CBD5E1', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
-                        <input 
-                          type="radio" 
-                          name="assistantGender" 
-                          checked={assistantGender === 'masculino'} 
-                          onChange={() => setAssistantGender('masculino')} 
-                          style={{ cursor: 'pointer' }}
-                        />
-                        Lucas (Masc)
-                      </label>
-                      <label style={{ fontSize: '0.68rem', color: '#CBD5E1', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
-                        <input 
-                          type="radio" 
-                          name="assistantGender" 
-                          checked={assistantGender === 'feminino'} 
-                          onChange={() => setAssistantGender('feminino')} 
-                          style={{ cursor: 'pointer' }}
-                        />
-                        Sofia (Fem)
-                      </label>
-                    </div>
-                  </div>
+                  <AssistantIdentityPicker compact nome={assistantName} genero={assistantGender} onChange={handleAssistantIdentity} />
 
                   {/* Campo de integração com Google AI Studio para vozes realistas */}
                   <div style={{
@@ -2941,7 +2903,7 @@ export default function App() {
                   flexShrink: 0
                 }}>
                   <img 
-                    src={assistantGender === 'masculino' ? '/male_avatar.png' : '/female_avatar.png'} 
+                    src={avatarFoto(assistantGender)} 
                     alt="Avatar" 
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   />
@@ -2951,7 +2913,7 @@ export default function App() {
                     {assistantName}
                   </h4>
                   <span style={{ fontSize: '0.58rem', color: '#94A3B8', display: 'block' }}>
-                    Especialista em ERP ({assistantGender === 'masculino' ? 'Lucas' : 'Sofia'}) • pt-BR
+                    Guia do {generatedJson.sistema} • pt-BR
                   </span>
                 </div>
               </div>
@@ -3350,7 +3312,7 @@ export default function App() {
                                 boxShadow: isActive ? '0 0 10px rgba(37,99,235,0.3)' : 'none'
                               }}>
                                 <img
-                                  src={isLucas ? '/male_avatar.png' : '/female_avatar.png'}
+                                  src={avatarFoto(isLucas ? 'masculino' : 'feminino')}
                                   alt={line.character}
                                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                 />
@@ -3893,9 +3855,11 @@ export default function App() {
                     </button>
                   </div>
                   {tutorialMode === 'auto' ? (
-                    <AutoTutorial defaultUrl={scannedUrl} onImportGuide={(item) => handleImportAssistants([item])} />
+                    <AutoTutorial defaultUrl={scannedUrl} assistantName={assistantName} assistantGender={assistantGender} onAssistantIdentity={handleAssistantIdentity} onImportGuide={(item) => handleImportAssistants([item])} />
                   ) : (
                     <TutorialRecorder
+                      assistantName={assistantName}
+                      assistantGender={assistantGender}
                       systemName={generatedJson?.sistema || 'Sistema'}
                       tutoriais={generatedJson?.tutoriais || []}
                       onSaveTutorial={handleSaveTutorial}

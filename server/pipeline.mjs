@@ -18,6 +18,7 @@ import { spawn } from 'node:child_process';
 import { mkdir, writeFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { buildPlan, inspectPage, isDestructive, launchBrowser, runSession, OUTPUT_DIR } from './agent.mjs';
+import { applyAssistantIdentity, normalizeAssistantIdentity } from './assistantIdentity.mjs';
 
 const slugify = (s = '') =>
   String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -98,7 +99,7 @@ export async function crawlSystem({ url, headed = false, loginWaitSeconds = 0, m
 /* --------------------------------------------------------------------------
    2. BASE DE CONHECIMENTO a partir das telas reais encontradas
    -------------------------------------------------------------------------- */
-export function buildGuide({ sistemaNome, url, telas }) {
+export function buildGuide({ sistemaNome, url, telas, assistente }) {
   const sistema = (sistemaNome || telas[0]?.title || 'Sistema').toUpperCase();
   const rotulosMenu = new Set(telas.map((t) => t.rotulo));
   const modulos = telas.map((tela) => {
@@ -176,7 +177,7 @@ export function buildGuide({ sistemaNome, url, telas }) {
     versao: '1.0',
     geradoPor: 'Varredura automática do portal (DOM real do sistema-alvo)',
     urlOrigem: url,
-    assistente: { nome: `${sistema} AI`, personalidade: `Especialista no sistema ${sistema}`, idioma: 'pt-BR' },
+    assistente: normalizeAssistantIdentity(assistente, sistema),
     modulos, base_conhecimento, faq, fluxos, gatilhos,
     texto_manual: modulos.map((m) => `## ${m.nome}\n${m.descricao}\n${m.telas[0].passos.join('\n')}`).join('\n\n'),
     tutoriais: [],
@@ -233,6 +234,9 @@ export function buildManualHtml(guide, videos = []) {
   .capa .slogan{color:#38BDF8;font-size:19px;margin:4px 0 46px}
   .capa .play{display:inline-block;background:#2563EB;color:#F1F5F9;border-radius:10px;padding:6px 14px;font-weight:700;margin-bottom:22px}
   .capa h1{font-size:42px;margin:0 0 12px}.capa p{font-size:18px;opacity:.92}
+  .assistente{display:flex;align-items:center;gap:18px;margin-top:34px;background:rgba(255,255,255,.08);border:1px solid rgba(56,189,248,.45);border-radius:16px;padding:16px 20px;max-width:560px}
+  .assistente img{width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid #38BDF8}
+  .assistente strong{font-size:24px;display:block}.assistente span{color:#CBD5E1;font-size:15px}
   main{padding:40px 60px} h2{color:#101D33;border-bottom:3px solid #38BDF8;padding-bottom:6px}
   h3{color:#2563EB} .modulo{page-break-inside:avoid;margin-bottom:34px}
   a{color:#101D33;text-decoration:none} li{margin:5px 0}
@@ -240,7 +244,8 @@ export function buildManualHtml(guide, videos = []) {
 </style></head><body>
 <div class="capa"><p class="marca">Guia</p><p class="slogan">Crie e leia tutoriais passo a passo</p><span class="play">▶ Manual do Usuário</span><h1>Manual do Usuário</h1><p>${esc(guide.sistema)}</p>
 <p>Guia completo de módulos, passo a passo, fluxos e perguntas frequentes.</p>
-<p>Gerado em ${data} a partir da varredura automática do sistema.</p></div>
+<p>Gerado em ${data} a partir da varredura automática do sistema.</p>
+<div class="assistente">${guide.assistente?.avatar?.fotoDataUri ? `<img src="${guide.assistente.avatar.fotoDataUri}" alt="${esc(guide.assistente.nome)}"/>` : ''}<div><strong>${esc(guide.assistente?.nome || 'Assistente')}</strong><span>${esc(guide.assistente?.saudacao || 'Seu guia neste sistema.')} Pergunte a ele no chat incorporado ao sistema.</span></div></div></div>
 <main>
 <h2>Sumário</h2><ol>${toc}</ol>
 ${vids}
@@ -285,7 +290,9 @@ export async function runPipeline(session) {
   await mkdir(dir, { recursive: true });
   try {
     session.status = 'executando';
-    const { guide, plans } = session;
+    const { plans } = session;
+    const guide = applyAssistantIdentity(session.guide, session.assistente);
+    session.guide = guide;
 
     // JSON do assistente
     const guidePath = path.join(dir, 'assistant_guide.json');
@@ -328,6 +335,7 @@ export async function runPipeline(session) {
         log: [], tempos: [], arquivos: {}, tamanhos: {},
         stopRequested: false, erro: null, duracaoSegundos: 0,
         outputDir: path.join(dir, `video-${slug}`), fileBase: `tutorial-${slug}`,
+        assistente: guide.assistente,
       };
       // Espelha o log do vídeo no log do pipeline
       const origPush = sub.log.push.bind(sub.log);
@@ -367,6 +375,7 @@ export async function runPipeline(session) {
     // Manifesto + pacote zip
     const manifesto = {
       sistema: guide.sistema, urlOrigem: session.url,
+      assistente: { nome: guide.assistente.nome, genero: guide.assistente.genero, avatar: guide.assistente.avatar.arquivo },
       geradoEm: new Date().toISOString(),
       conteudo: {
         assistenteJson: 'assistant_guide.json',

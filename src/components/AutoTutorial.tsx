@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AssistantIdentityPicker } from './AssistantIdentityPicker';
+import { identityFromGuide, type AssistantGender } from '../assistantIdentity';
 
 /* ==========================================================================
    MODO AUTOMÁTICO — PIPELINE COMPLETO DE TUTORIAIS
@@ -32,6 +34,9 @@ interface SessionState {
 
 interface Props {
   defaultUrl?: string;
+  assistantName: string;
+  assistantGender: AssistantGender;
+  onAssistantIdentity: (nome: string, genero: AssistantGender) => void;
   onImportGuide: (assistantItem: any) => void;
 }
 
@@ -50,7 +55,7 @@ const smallBtn: React.CSSProperties = {
 };
 const fmtSize = (n?: number) => (!n ? '' : n > 1048576 ? ` (${(n / 1048576).toFixed(1)} MB)` : ` (${Math.round(n / 1024)} KB)`);
 
-export function AutoTutorial({ defaultUrl, onImportGuide }: Props) {
+export function AutoTutorial({ defaultUrl, assistantName, assistantGender, onAssistantIdentity, onImportGuide }: Props) {
   const [backendOk, setBackendOk] = useState<boolean | null>(null);
   const [plataforma, setPlataforma] = useState('web');
   const PLATAFORMAS = [
@@ -94,7 +99,7 @@ export function AutoTutorial({ defaultUrl, onImportGuide }: Props) {
     try {
       const r = await fetch(`${BACKEND}/api/pipeline/analyze`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url, titulo, headed, loginWaitSeconds: loginWait, plataforma }),
+        body: JSON.stringify({ url, titulo, headed, loginWaitSeconds: loginWait, plataforma, assistente: { nome: assistantName, genero: assistantGender } }),
       });
       const data = await r.json();
       if (!r.ok) throw new Error(data.erro || 'Falha na varredura.');
@@ -110,7 +115,7 @@ export function AutoTutorial({ defaultUrl, onImportGuide }: Props) {
     try {
       const r = await fetch(`${BACKEND}/api/pipeline/run`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url, titulo, guide, plans, headed, loginWaitSeconds: loginWait, maxVideos, plataforma }),
+        body: JSON.stringify({ url, titulo, guide, plans, headed, loginWaitSeconds: loginWait, maxVideos, plataforma, assistente: { nome: assistantName, genero: assistantGender } }),
       });
       const data = await r.json();
       if (!r.ok) throw new Error(data.erro || 'Falha ao iniciar.');
@@ -150,7 +155,7 @@ export function AutoTutorial({ defaultUrl, onImportGuide }: Props) {
       sistema: guide.sistema,
       url,
       assistantName: guide.assistente?.nome || `${guide.sistema} AI`,
-      assistantGender: 'feminino',
+      assistantGender: identityFromGuide(guide).genero,
       supplementaryText: '',
       json: guide,
     });
@@ -191,6 +196,8 @@ export function AutoTutorial({ defaultUrl, onImportGuide }: Props) {
       )}
 
 
+
+      <AssistantIdentityPicker nome={assistantName} genero={assistantGender} onChange={onAssistantIdentity} />
 
       <div>
         <div style={{ color: '#CBD5E1', fontSize: '0.7rem', fontWeight: 700, marginBottom: 8 }}>

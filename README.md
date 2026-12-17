@@ -209,3 +209,23 @@ Ao abrir o arquivo `src/App.tsx`, você encontrará orientações comentadas sob
 - **`fetchGeminiAudio`**: Integração com as vozes de estúdio Gemini configurando modality de AUDIO nativa.
 - **`generateOfflineQuiz` / `fetchGeminiQuiz`**: Motores de questionário didático de múltipla escolha para validação de onboarding.
 - **`triggerChatResponse`**: Motor de correspondência semântica NLP que localiza FAQs, fluxos operacionais e parágrafos do manual complementar sem consumo de internet ou tokens.
+
+---
+
+## 👤 Assistente personalizado (nome + foto) e chat incorporável
+
+Antes de gerar a varredura — na tela inicial, na barra lateral e no modo automático — você escolhe **o rosto do assistente** (avatar homem ou mulher, em `public/avatars/avatar-homem.jpg` / `avatar-mulher.jpg`) e **escreve o nome dele** (ex.: "Rafa do Suporte"). A escolha fica salva no navegador e vale para tudo que nasce daquela varredura:
+
+- **Chat do portal e podcast**: foto + nome no cabeçalho e nas mensagens.
+- **JSON do assistente** (`assistant_guide.json`): o bloco `assistente` carrega `nome`, `genero`, `saudacao` e `avatar` com a **foto embutida em base64** (`avatar.fotoDataUri`, ~45 KB) + o caminho do arquivo (`avatar.arquivo`). Assim o chat funciona sozinho em outro sistema, sem arquivo solto.
+- **Manual PDF/HTML**: capa apresenta o assistente com foto e nome.
+- **Vídeos tutoriais** (automático e manual): a legenda queimada mostra a foto circular + o nome do assistente em cada passo.
+- **Widget exportado**: botão flutuante é a foto do assistente; o cabeçalho mostra foto + nome.
+
+### Como incorporar o chat no sistema do cliente
+1. No portal, clique em **Baixar Chat Flutuante** — sai um único arquivo `[sistema]_widget.html`, autossuficiente (foto, nome e base de conhecimento embutidos, sem servidor).
+2. Para testar, abra o arquivo no navegador e clique na foto no canto inferior direito.
+3. Para colocar dentro do sistema do cliente, copie do arquivo o bloco `<style>`, a `<div class="agy-widget-container">` e a tag `<script>`, e cole no final do HTML do sistema (antes de `</body>`). Opcional: link do FontAwesome no `<head>` para os ícones de áudio.
+4. Alternativa React: copie a pasta `src/components/modulo-assistente` (AssistantDrawer) para o projeto do cliente e passe o JSON gerado — o Drawer mostra foto + nome e responde por FAQ, módulos, base de conhecimento e manual (ver o README daquela pasta).
+
+> Compatibilidade: `public/male_avatar.png` e `public/female_avatar.png` (nomes antigos) agora contêm as fotos novas, para nada que referencie os nomes antigos quebrar. O código novo usa `public/avatars/avatar-homem.jpg` / `avatar-mulher.jpg` (cópias em `src/assets/` para embutir em base64 no bundle).

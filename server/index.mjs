@@ -208,7 +208,7 @@ const server = http.createServer(async (req, res) => {
         log: (m) => logs.push(m),
       });
       if (!telas.length) return sendJson(res, 422, { erro: 'Nenhuma tela foi encontrada na varredura. Confira a URL e se o sistema abre sem login.', logs });
-      const guide = buildGuide({ sistemaNome: body.titulo || '', url: body.url, telas });
+      const guide = buildGuide({ sistemaNome: body.titulo || '', url: body.url, telas, assistente: body.assistente });
       const plans = buildModulePlans({ url: body.url, guide, domInicial: telas[0] });
       return sendJson(res, 200, {
         guide, plans, logs,
@@ -231,7 +231,7 @@ const server = http.createServer(async (req, res) => {
         id: `pipe-${Date.now().toString(36)}`,
         plataforma: adapterRun.id,
         status: 'na-fila', titulo: body.titulo || `Pacote ${body.guide.sistema || ''}`,
-        url: body.url, guide: body.guide, plans: body.plans,
+        url: body.url, guide: body.guide, plans: body.plans, assistente: body.assistente,
         headed: body.headed !== false,
         loginWaitSeconds: Math.min(300, Math.max(0, Number(body.loginWaitSeconds) || 0)),
         maxVideos: Math.min(20, Math.max(1, Number(body.maxVideos) || 3)),
@@ -276,6 +276,7 @@ const server = http.createServer(async (req, res) => {
         titulo: body.titulo || 'Tutorial automático',
         url: body.url,
         objetivo: body.objetivo || '',
+        assistente: body.assistente,
         actions: body.actions,
         headed: body.headed !== false, // padrão: janela visível (login manual)
         loginWaitSeconds: Math.min(300, Math.max(0, Number(body.loginWaitSeconds) || 0)),

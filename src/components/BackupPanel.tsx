@@ -61,7 +61,7 @@ function normalizeAssistant(raw: any): any | null {
       sistema: raw.sistema || raw.json.sistema,
       url: typeof raw.url === 'string' && raw.url ? raw.url : `importado://${slugify(raw.json.sistema)}-${Date.now()}`,
       assistantName: raw.assistantName || raw.json.assistente?.nome || 'Assistente',
-      assistantGender: raw.assistantGender === 'masculino' ? 'masculino' : 'feminino',
+      assistantGender: raw.assistantGender === 'masculino' || raw.json.assistente?.genero === 'masculino' ? 'masculino' : 'feminino',
       supplementaryText: raw.supplementaryText || raw.json.texto_manual || '',
       json: raw.json,
     };
@@ -73,7 +73,7 @@ function normalizeAssistant(raw: any): any | null {
       sistema: raw.sistema,
       url: `importado://${slugify(raw.sistema)}-${Date.now()}`,
       assistantName: raw.assistente?.nome || 'Assistente',
-      assistantGender: 'feminino',
+      assistantGender: raw.assistente?.genero === 'masculino' ? 'masculino' : 'feminino',
       supplementaryText: raw.texto_manual || '',
       json: raw,
     };

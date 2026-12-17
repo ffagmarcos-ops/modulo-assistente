@@ -42,11 +42,12 @@ Sem banco, o Guia roda em modo local/demo e nada quebra. Para usar MariaDB:
 4. Confira em http://localhost:4317/health — o campo `banco.modo` mostra `mariadb` ou `local`.
 
 ## Roteiro rápido de teste
-1. Faça login com **admin / admin**. Na tela inicial, clique em **Escanear Sistema** (ou abra um assistente salvo) para entrar no painel.
+1. Faça login com **admin / admin**. Na tela inicial, **antes de escanear**, escolha o rosto do assistente (homem/mulher) e escreva o nome dele — ele já nasce personalizado no chat, JSON, manual, vídeos e widget. Depois clique em **Escanear Sistema** (ou abra um assistente salvo).
 2. Aba **Tutoriais em Vídeo → Automático**: escolha a plataforma **Web**, informe a URL de um sistema seu e clique em varrer. Para testar sem sistema próprio, use a demonstração incluída: `http://localhost:4317/demo`.
 3. Revise os planos, depois gere o manual PDF e os vídeos em partes. Baixe o pacote .zip no final.
 4. Aba **Tutoriais em Vídeo → Manual**: grave um tutorial escolhendo a janela do seu software, com legenda passo a passo.
 5. Aba **Editor e Backup**: edite módulos/FAQs e exporte/importe o backup do assistente.
+6. **Chat incorporável**: na barra lateral, **Baixar Chat Flutuante** gera um HTML único com foto+nome do assistente e a base embutidos. Abra o arquivo para testar (clique na foto no canto inferior direito) ou cole o `<style>` + `<div class="agy-widget-container">` + `<script>` no final do HTML do sistema do cliente.
 
 ## Observações
 - Ações perigosas (excluir, pagar, enviar) ficam bloqueadas sem sua confirmação.
