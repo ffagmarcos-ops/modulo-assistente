@@ -53,3 +53,13 @@ Sem banco, o Guia roda em modo local/demo e nada quebra. Para usar MariaDB:
 - Ações perigosas (excluir, pagar, enviar) ficam bloqueadas sem sua confirmação.
 - Se o sistema pedir login, você loga manualmente na janela que abre — nenhuma senha é guardada.
 - Todo vídeo sai com legenda **.srt** (tempos por passo, para gerar o áudio/narração depois num editor), .vtt e roteiro de narração .txt — no pacote .zip e com download individual. Vídeo em WebM (e MP4 se tiver ffmpeg instalado), legenda também queimada.
+
+## Novidades para testar
+- **1 clique (Windows)**: duplo clique em `iniciar-guia.bat` — ele instala o que falta na primeira vez e abre o Guia no navegador. Sem terminal.
+- **Senha**: no primeiro login com admin/admin, o Guia **obriga** a trocar a senha padrão antes de entrar.
+- **Narração por voz**: gere um pacote no modo automático e abra o MP4 — o assistente fala os passos com a voz do avatar escolhido. Para a melhor voz grátis: `py -m pip install edge-tts` (internet). Sem isso, no Windows ele usa a voz do próprio sistema. O áudio também vai separado no pacote (`-narracao.mp3`).
+- **Página do cliente**: dentro do pacote, abra `pagina-cliente/index.html` com duplo clique — vídeos, manual e chat do assistente na mesma página, pronta para hospedar ou entregar.
+- **Relatório de mudanças + histórico**: rode o pipeline duas vezes no mesmo sistema; a segunda gera `relatorio-mudancas.md` e a tela mostra o **histórico de versões** com downloads das execuções anteriores.
+- **Android**: conecte o celular com depuração USB, escolha a plataforma Android e informe o pacote do app no campo URL.
+- **Windows desktop**: com o programa aberto, escolha Windows e informe o título da janela no campo URL (precisa do ffmpeg no PATH).
+- **IA opcional**: copie `.env.example` para `.env` e preencha `AI_API_KEY` (OpenAI-compatível ou Gemini) para legendas/FAQs mais naturais. Sem chave, tudo funciona pelas regras.

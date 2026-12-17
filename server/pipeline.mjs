@@ -19,6 +19,8 @@ import { mkdir, writeFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { buildPlan, inspectPage, isDestructive, launchBrowser, runSession, OUTPUT_DIR } from './agent.mjs';
 import { applyAssistantIdentity, normalizeAssistantIdentity } from './assistantIdentity.mjs';
+import { buildClientPageHtml } from './clientPage.mjs';
+import { previousGuide, diffGuides, diffReportMarkdown, registerRun } from './history.mjs';
 
 const slugify = (s = '') =>
   String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -340,14 +342,15 @@ export async function runPipeline(session) {
       // Espelha o log do vídeo no log do pipeline
       const origPush = sub.log.push.bind(sub.log);
       sub.log.push = (...items) => { items.forEach((m) => session.log.push(m)); return origPush(...items); };
-      await runSession(sub);
+      if (session.adapter?.executarPlano) await session.adapter.executarPlano(sub);
+      else await runSession(sub);
       if (sub.status === 'erro') {
         log(`⚠️ Vídeo de ${plan.modulo} falhou: ${sub.erro}`);
         continue;
       }
       const key = `video_${slug}`;
       session.arquivos[key] = sub.arquivos.video;
-      session.fileNames[key] = `tutorial-${slug}.webm`;
+      session.fileNames[key] = sub.arquivos.video?.endsWith('.mp4') ? `tutorial-${slug}.mp4` : `tutorial-${slug}.webm`;
       if (sub.arquivos.mp4) {
         session.arquivos[`${key}_mp4`] = sub.arquivos.mp4;
         session.fileNames[`${key}_mp4`] = `tutorial-${slug}.mp4`;
@@ -356,6 +359,10 @@ export async function runPipeline(session) {
       session.fileNames[`legenda_${slug}_srt`] = `tutorial-${slug}.srt`;
       session.arquivos[`legenda_${slug}_vtt`] = sub.arquivos.vtt;
       session.fileNames[`legenda_${slug}_vtt`] = `tutorial-${slug}.vtt`;
+      if (sub.arquivos.narracao) {
+        session.arquivos[`narracao_${slug}`] = sub.arquivos.narracao;
+        session.fileNames[`narracao_${slug}`] = `tutorial-${slug}-narracao.mp3`;
+      }
       if (sub.arquivos.roteiro) {
         session.arquivos[`roteiro_${slug}`] = sub.arquivos.roteiro;
         session.fileNames[`roteiro_${slug}`] = `tutorial-${slug}-roteiro-narracao.txt`;
@@ -366,10 +373,46 @@ export async function runPipeline(session) {
         legendaSrt: `video-${slug}/tutorial-${slug}.srt`,
         legendaVtt: `video-${slug}/tutorial-${slug}.vtt`,
         roteiroNarracao: `video-${slug}/tutorial-${slug}-roteiro-narracao.txt`,
+        narracaoMp3: sub.arquivos.narracao ? `video-${slug}/tutorial-${slug}-narracao.mp3` : null,
+        narracaoProvedor: sub.narracao?.provedor || null,
         duracaoSegundos: sub.duracaoSegundos, tempos: sub.tempos,
       });
       session.checklist.videos.push({ modulo: plan.modulo, titulo: plan.titulo, duracaoSegundos: sub.duracaoSegundos });
       session.checklist.legendas = true;
+    }
+
+    // Relatório "o que mudou desde a última varredura"
+    try {
+      const anterior = await previousGuide(guide.sistema, session.url);
+      const diff = diffGuides(anterior?.guide, guide);
+      const relatorio = diffReportMarkdown(guide.sistema, diff, anterior?.entry?.geradoEm);
+      const relPath = path.join(dir, 'relatorio-mudancas.md');
+      await writeFile(relPath, relatorio, 'utf8');
+      session.arquivos.relatorioMudancas = relPath;
+      session.fileNames.relatorioMudancas = 'relatorio-mudancas.md';
+      session.mudancas = anterior ? diff : null;
+      session.checklist.relatorioMudancas = true;
+      log(anterior
+        ? (diff.semMudancas
+          ? 'Relatório de mudanças: nenhuma mudança desde a última varredura.'
+          : `Relatório de mudanças gerado — vídeos para regravar: ${diff.videosParaRegravar.join(', ') || 'nenhum'}.`)
+        : 'Relatório de mudanças gerado (primeira varredura registrada deste sistema).');
+    } catch (e) {
+      log(`⚠️ Relatório de mudanças não gerado: ${e.message}`);
+    }
+
+    // Página publicada do cliente (abre com duplo clique / hospedável)
+    try {
+      const paginaDir = path.join(dir, 'pagina-cliente');
+      await mkdir(paginaDir, { recursive: true });
+      const paginaPath = path.join(paginaDir, 'index.html');
+      await writeFile(paginaPath, buildClientPageHtml(guide, videosMeta), 'utf8');
+      session.arquivos.paginaCliente = paginaPath;
+      session.fileNames.paginaCliente = 'pagina-cliente-index.html';
+      session.checklist.paginaCliente = true;
+      log('Página do cliente gerada em pagina-cliente/index.html (vídeos + manual + chat do assistente).');
+    } catch (e) {
+      log(`⚠️ Página do cliente não gerada: ${e.message}`);
     }
 
     // Manifesto + pacote zip
@@ -379,7 +422,7 @@ export async function runPipeline(session) {
       geradoEm: new Date().toISOString(),
       conteudo: {
         assistenteJson: 'assistant_guide.json',
-        manualPdf: 'manual.pdf', manualHtml: 'manual.html',
+        manualPdf: 'manual.pdf', manualHtml: 'manual.html', paginaCliente: 'pagina-cliente/index.html',
         videos: videosMeta,
       },
       observacao: 'Pacote gerado automaticamente. Revise vídeos e manual antes de entregar aos clientes.',
@@ -404,6 +447,21 @@ export async function runPipeline(session) {
       if (st) session.tamanhos[k] = st.size;
     }
     session.videos = videosMeta;
+    // Histórico de versões por sistema (listar/baixar execuções anteriores)
+    try {
+      await registerRun({
+        id: session.id, sistema: guide.sistema, url: session.url,
+        plataforma: session.plataforma || 'web',
+        assistente: guide.assistente?.nome || '',
+        geradoEm: new Date().toISOString(),
+        videos: videosMeta.map((v) => ({ modulo: v.modulo, titulo: v.titulo, duracaoSegundos: v.duracaoSegundos })),
+        arquivos: { ...session.arquivos },
+        fileNames: { ...session.fileNames },
+      });
+      log('Versão registrada no histórico do sistema.');
+    } catch (e) {
+      log(`⚠️ Não registrei no histórico: ${e.message}`);
+    }
     session.status = session.stopRequested ? 'interrompido' : 'concluido';
     log(`Pipeline ${session.status}.`);
   } catch (e) {

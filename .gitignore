@@ -33,3 +33,7 @@ server/output/
 # Segredos e dados locais (nunca commitar)
 .env
 server/data-local.json
+
+# Vozes Piper baixadas localmente (arquivos grandes, fora do Git)
+server/voices/*.onnx
+server/voices/*.onnx.json

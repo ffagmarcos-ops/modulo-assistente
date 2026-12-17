@@ -20,6 +20,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizeAssistantIdentity } from './assistantIdentity.mjs';
+import { narrateTimeline, muxNarrationIntoMp4 } from './tts.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const OUTPUT_DIR = path.join(__dirname, 'output');
@@ -423,6 +424,29 @@ export async function runSession(session) {
       log('Cópia MP4 gerada com ffmpeg (legenda já queimada no vídeo).');
     } else {
       log('ffmpeg não disponível ou falhou — entregue o WebM + legendas .srt/.vtt.');
+    }
+
+    // Narração por voz sincronizada (masculina/feminina conforme o avatar).
+    // Sem voz disponível, segue só com legenda e avisa — nunca quebra.
+    session.narracao = null;
+    try {
+      const narr = await narrateTimeline({
+        tempos: session.tempos, genero: session.assistente?.genero || 'feminino',
+        dir, base, duracaoTotal: duracao, log,
+      });
+      if (narr) {
+        session.arquivos.narracao = narr.arquivoMp3;
+        session.narracao = { provedor: narr.provedor, genero: session.assistente?.genero || 'feminino' };
+        if (!session.arquivos.mp4) {
+          const okMp4b = await runFfmpeg(['-y', '-i', videoPath, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', mp4Path]);
+          if (okMp4b) session.arquivos.mp4 = mp4Path;
+        }
+        if (session.arquivos.mp4 && await muxNarrationIntoMp4(mp4Path, narr.arquivoMp3)) {
+          log('MP4 final com narração por voz + legenda queimada.');
+        }
+      }
+    } catch (e) {
+      log(`⚠️ Narração não gerada (${e.message.split('\n')[0]}) — vídeo segue com legenda.`);
     }
 
     session.duracaoSegundos = Math.round(duracao);

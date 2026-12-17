@@ -66,6 +66,7 @@ const SCHEMA_STATEMENTS = [
     senha_hash VARCHAR(255) NOT NULL,
     papel ENUM('admin','comum') NOT NULL DEFAULT 'comum',
     ativo TINYINT(1) NOT NULL DEFAULT 1,
+    trocar_senha TINYINT(1) NOT NULL DEFAULT 0,
     criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     atualizado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
@@ -124,10 +125,15 @@ async function loadLocal() {
   } catch {
     localData = { usuarios: [] };
   }
-  if (!localData.usuarios.some((u) => u.login === 'admin')) {
+  const adminLocal = localData.usuarios.find((u) => u.login === 'admin');
+  if (adminLocal && adminLocal.trocar_senha === undefined && verifyPassword('admin', adminLocal.senha_hash)) {
+    adminLocal.trocar_senha = 1; // senha ainda é a padrão: troca obrigatória
+    await saveLocal();
+  }
+  if (!adminLocal) {
     localData.usuarios.push({
       login: 'admin', nome: 'Administrador',
-      senha_hash: hashPassword('admin'), papel: 'admin', ativo: 1,
+      senha_hash: hashPassword('admin'), papel: 'admin', ativo: 1, trocar_senha: 1,
     });
     await saveLocal();
   }
@@ -168,10 +174,11 @@ export async function initDb() {
     const conn = await pool.getConnection();
     try {
       for (const stmt of SCHEMA_STATEMENTS) await conn.query(stmt);
+      await conn.query('ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS trocar_senha TINYINT(1) NOT NULL DEFAULT 0').catch(() => {});
       const [rows] = await conn.query('SELECT id FROM usuarios WHERE login = ?', ['admin']);
       if (!rows.length) {
         await conn.query(
-          'INSERT INTO usuarios (login, nome, senha_hash, papel) VALUES (?, ?, ?, ?)',
+          'INSERT INTO usuarios (login, nome, senha_hash, papel, trocar_senha) VALUES (?, ?, ?, ?, 1)',
           ['admin', 'Administrador', hashPassword('admin'), 'admin'],
         );
         console.log('[banco] Usuário padrão admin criado (senha: admin — troque após o login).');
@@ -199,7 +206,7 @@ export const isDbConnected = () => Boolean(pool);
 /* --------------------------------------------------------------------------
    Usuários / autenticação (MariaDB ou arquivo local, mesma interface)
    -------------------------------------------------------------------------- */
-const publicUser = (u) => ({ login: u.login, nome: u.nome || '', papel: u.papel || 'comum' });
+const publicUser = (u) => ({ login: u.login, nome: u.nome || '', papel: u.papel || 'comum', deveTrocarSenha: Boolean(u.trocar_senha) });
 
 export async function authenticate(login, senha) {
   const loginNorm = String(login || '').trim().toLowerCase();
@@ -207,7 +214,7 @@ export async function authenticate(login, senha) {
   let user = null;
   if (pool) {
     const [rows] = await pool.query(
-      'SELECT login, nome, senha_hash, papel FROM usuarios WHERE login = ? AND ativo = 1',
+      'SELECT login, nome, senha_hash, papel, trocar_senha FROM usuarios WHERE login = ? AND ativo = 1',
       [loginNorm],
     );
     user = rows[0] || null;
@@ -223,15 +230,18 @@ export async function changePassword(login, senhaAtual, novaSenha) {
   if (!novaSenha || String(novaSenha).length < 4) {
     return { ok: false, erro: 'A nova senha precisa ter pelo menos 4 caracteres.' };
   }
+  if (String(novaSenha) === 'admin') {
+    return { ok: false, erro: 'Escolha uma senha diferente da padrão (admin).' };
+  }
   const user = await authenticate(login, senhaAtual);
   if (!user) return { ok: false, erro: 'Senha atual incorreta.' };
   const hash = hashPassword(novaSenha);
   if (pool) {
-    await pool.query('UPDATE usuarios SET senha_hash = ? WHERE login = ?', [hash, user.login]);
+    await pool.query('UPDATE usuarios SET senha_hash = ?, trocar_senha = 0 WHERE login = ?', [hash, user.login]);
   } else {
     const data = await loadLocal();
     const u = data.usuarios.find((x) => x.login === user.login);
-    if (u) { u.senha_hash = hash; await saveLocal(); }
+    if (u) { u.senha_hash = hash; u.trocar_senha = 0; await saveLocal(); }
   }
   return { ok: true };
 }

@@ -54,7 +54,7 @@ Na aba **Tutoriais em Vídeo → Automático**, você informa a URL do seu softw
 6. **Pacote de entrega**: tela de resultado com as etapas numeradas e checklist na ordem do pipeline (base/JSON ✓, PDF ✓, vídeos em partes ✓, legendas ✓) e download de tudo junto em **.zip** (com `manifesto.json`) ou item a item, por parte de vídeo.
 - **Login**: se o sistema pedir login, use a janela visível (headed, padrão) e a pausa configurável para logar manualmente. Nenhuma senha é pedida nem armazenada.
 - **Sem chave de API**: planejamento por regras + casamento de texto com os elementos reais da página.
-- **Limitações reais**: apenas sistemas **web** nesta versão; o backend precisa estar rodando no seu computador (`npm run server`); vídeo em WebM (MP4 só com ffmpeg); narração por voz não é gerada no modo automático (legenda escrita queimada + arquivos de legenda); revise vídeos e manual antes de entregar aos clientes.
+- **Limitações reais**: o backend precisa estar rodando no seu computador (`iniciar-guia.bat` ou `npm run server`); MP4 e narração dependem de ffmpeg + uma voz disponível (ver Fase 1 no fim deste README); Android exige aparelho/emulador com depuração USB e Windows desktop roda no PC Windows; macOS/Linux/iOS ainda são stubs; revise vídeos e manual antes de entregar aos clientes.
 
 ### 🌍 Matriz de plataformas (arquitetura por adaptadores)
 O Modo Automático foi desenhado para **qualquer plataforma**: a base de conhecimento, o JSON do assistente, o manual PDF e o formato dos vídeos/legendas são os **mesmos** — só muda o **adaptador** que explora o sistema, executa as ações e grava a tela (`server/adapters/`, interface comum: `explorar()` + `executarPlano()`). O portal em si já é multiplataforma por ser web.
@@ -62,13 +62,13 @@ O Modo Automático foi desenhado para **qualquer plataforma**: a base de conheci
 | Plataforma | Status nesta versão | Requisitos / caminho técnico |
 |---|---|---|
 | 🌐 Web (navegador) | ✅ Disponível e testado | Backend local (`npm run server`) + Chromium do Playwright ou Chrome instalado. Roda em **Windows, Linux e Mac** e captura qualquer sistema web pela URL. |
-| 🪟 Windows (app desktop) | 🔜 Próxima etapa (stub documentado) | UI Automation/WinAppDriver + captura de janela, rodando no PC Windows. |
+| 🪟 Windows (app desktop) | ✅ Implementado (testar no PC Windows) | UI Automation (.NET/PowerShell) + captura ffmpeg gdigrab, rodando no PC Windows com o programa aberto; URL = título da janela. |
 | 🍎 macOS (app desktop) | 🔜 Próxima etapa (stub documentado) | Accessibility API + ScreenCaptureKit, com permissões de Acessibilidade/Gravação de Tela. |
 | 🐧 Linux (app desktop) | 🔜 Próxima etapa (stub documentado) | AT-SPI/xdotool + captura PipeWire/ffmpeg (varia com X11/Wayland). |
-| 🤖 Android (app) | 🔜 Próxima etapa (stub documentado) | ADB + UIAutomator/Appium + gravação `screenrecord`/scrcpy; aparelho/emulador com depuração USB. |
+| 🤖 Android (app) | ✅ Implementado (testar em aparelho real) | ADB + UIAutomator + gravação `screenrecord`; aparelho/emulador com depuração USB; URL = pacote do app. |
 | 📱 iOS (app) | 🔜 Próxima etapa (stub documentado) | WebDriverAgent/XCTest via Appium + ReplayKit/simulator; exige um Mac e assinatura Apple. |
 
-Na tela do Modo Automático há o **seletor de plataforma** com o status de cada uma; adaptadores não implementados respondem de forma limpa pela API (`GET /api/platforms` lista todos; analisar/executar fora do Web retorna "não disponível nesta versão" com a explicação).
+Na tela do Modo Automático há o **seletor de plataforma** com o status de cada uma; adaptadores não implementados (macOS/Linux/iOS) respondem de forma limpa pela API (`GET /api/platforms` lista todos com status e requisitos).
 
 ### 6. 🎬 Gravador Manual de Tutoriais em Vídeo
 Aba **Tutoriais em Vídeo**: grave a janela do seu sistema enquanto executa as ações e gere um vídeo tutorial para os clientes.
@@ -128,7 +128,7 @@ modulo-assistente/
 │   ├── index.mjs           # Servidor HTTP (porta 4317): plano, sessões, downloads
 │   ├── agent.mjs           # Agente de navegação + gravação de vídeo com legenda
 │   ├── pipeline.mjs        # Varredura, JSON, manual PDF e pacote .zip
-│   ├── adapters/           # Adaptadores por plataforma (web funcional; demais = stubs)
+│   ├── adapters/           # Adaptadores: web, android e windows funcionais; macos/linux/ios = stubs
 │   ├── demo.html           # Sistema de demonstração p/ testar (http://localhost:4317/demo)
 │   └── output/             # Vídeos/pacotes gerados (fora do Git)
 ├── scratch/                # Scripts auxiliares e de automação
@@ -229,3 +229,31 @@ Antes de gerar a varredura — na tela inicial, na barra lateral e no modo autom
 4. Alternativa React: copie a pasta `src/components/modulo-assistente` (AssistantDrawer) para o projeto do cliente e passe o JSON gerado — o Drawer mostra foto + nome e responde por FAQ, módulos, base de conhecimento e manual (ver o README daquela pasta).
 
 > Compatibilidade: `public/male_avatar.png` e `public/female_avatar.png` (nomes antigos) agora contêm as fotos novas, para nada que referencie os nomes antigos quebrar. O código novo usa `public/avatars/avatar-homem.jpg` / `avatar-mulher.jpg` (cópias em `src/assets/` para embutir em base64 no bundle).
+
+---
+
+## 🚀 Melhorias recentes (6 fases)
+
+### 1. 🔊 Narração por voz automática nos vídeos
+Cada vídeo sai com **voz do assistente** (feminina/masculina conforme o avatar) falando os passos, sincronizada com a legenda queimada, no MP4 final + arquivo `tutorial-*-narracao.mp3` separado no pacote. Provedor plugável e **grátis por padrão** (`server/tts.mjs`), tentado nesta ordem: **edge-tts** (vozes neurais pt-BR, `pip install edge-tts`, internet) → **Piper** local offline (ver `server/voices/README.md`) → **voz do Windows (SAPI)** → espeak-ng → API externa compatível com OpenAI (`TTS_API_KEY` no `.env`, chave sua). Sem nenhuma voz disponível, o vídeo sai só com legenda e o log avisa — nunca quebra. `TTS_PROVIDER=off` desliga.
+
+### 2. 🖱️ Instalador de 1 clique
+- **Windows**: duplo clique em `iniciar-guia.bat` (ou `iniciar-guia.ps1`) — verifica o Node (abre o download se faltar), instala dependências na primeira vez, sobe motor + portal e abre o navegador em http://localhost:5174.
+- **Linux/macOS**: `./iniciar-guia.sh`.
+- **Instalador .exe**: `instalador/guia-instalador.iss` (Inno Setup) gera `Guia-Setup.exe` com atalho na Área de Trabalho — instruções de compilação no próprio arquivo.
+
+### 3. 🌐 Página publicada do cliente
+O pacote inclui `pagina-cliente/index.html`: página estática na identidade Guia com nome/foto do assistente, vídeos em partes, botão do manual PDF, módulos, FAQs e o **chat incorporável funcionando na página**. Abre com duplo clique (`file://`, vídeos por caminho relativo) e pode ser hospedada como está, junto da pasta do pacote.
+
+### 4. 🧠 IA opcional na varredura
+Com `AI_API_KEY` no `.env` (provedor `openai` compatível ou `gemini`, ver `.env.example`), descrições, passos/legendas e FAQs são reescritos de forma mais natural, sem inventar telas/botões. Sem chave: regras atuais. Erro de chave/rede volta para as regras sem quebrar. Custo com modelo pequeno: centavos por varredura. A chave nunca fica no código/Git.
+
+### 5. 📱🪟 Adaptadores Android e Windows desktop
+- **Android**: aparelho/emulador com depuração USB + `adb`. Varredura pela hierarquia UIAutomator, toques por texto, gravação `screenrecord`, legenda queimada + narração. No campo URL, o pacote do app (`com.empresa.sistema`). Sem aparelho, erro limpo e explicado.
+- **Windows desktop**: rodando o Guia no PC Windows com o programa aberto — UI Automation (.NET/PowerShell) lê os elementos e clica; captura com ffmpeg `gdigrab`. No campo URL, o título da janela.
+- macOS/Linux/iOS: stubs honestos com caminho técnico documentado.
+
+### 6. ✨ Acabamentos
+- **Troca obrigatória da senha padrão** admin no primeiro login (tela dedicada; nova senha não pode ser "admin").
+- **Histórico de versões por sistema** na tela do modo automático: execuções anteriores com data, plataforma e downloads (pacote, PDF, JSON, página, relatório).
+- **Relatório "o que mudou desde a última varredura"** (`relatorio-mudancas.md` no pacote): módulos/campos/botões/passos adicionados, removidos ou alterados e quais vídeos regravar.

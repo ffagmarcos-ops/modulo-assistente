@@ -13,6 +13,10 @@ import { fileURLToPath } from 'node:url';
 import { buildPlan, inspectPage, launchBrowser, runSession } from './agent.mjs';
 import { buildGuide, buildModulePlans, runPipeline } from './pipeline.mjs';
 import { listPlatforms, getAdapter } from './adapters/index.mjs';
+import { ttsStatus } from './tts.mjs';
+import { aiStatus, enrichGuideWithAi } from './ai.mjs';
+import { androidDevices } from './adapters/android.mjs';
+import { loadHistory } from './history.mjs';
 import {
   initDb, getDbStatus, authenticate, changePassword, listUsers, createUser,
   saveAssistant, saveTutorialMeta, saveUnanswered,
@@ -58,6 +62,7 @@ const publicSession = (s) => ({
   tamanhos: s.tamanhos,
   checklist: s.checklist || null,
   videos: s.videos || [],
+  mudancas: s.mudancas || null,
 });
 
 const FILE_TYPES = {
@@ -85,7 +90,7 @@ const server = http.createServer(async (req, res) => {
       try { await import('playwright'); } catch { playwrightOk = false; }
       return sendJson(res, 200, {
         ok: true, servico: 'gravador-automatico', playwright: playwrightOk,
-        banco: getDbStatus(), // { modo: 'mariadb'|'local', conectado, detalhe }
+        banco: getDbStatus(), voz: ttsStatus(), ia: aiStatus(), android: await androidDevices().then(d=>({adbOk:d.ok,dispositivos:d.dispositivos})).catch(()=>({adbOk:false,dispositivos:[]})),
       });
     }
 
@@ -150,6 +155,34 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, r);
     }
 
+    /* Histórico de versões de tutoriais por sistema */
+    if (req.method === 'GET' && url.pathname === '/api/historico') {
+      const hist = await loadHistory();
+      return sendJson(res, 200, {
+        historico: hist.map((h) => ({
+          id: h.id, sistema: h.sistema, url: h.url, plataforma: h.plataforma,
+          assistente: h.assistente, geradoEm: h.geradoEm, videos: h.videos,
+          arquivos: Object.keys(h.arquivos || {}), fileNames: h.fileNames || {},
+        })),
+      });
+    }
+    if (req.method === 'GET' && parts[0] === 'api' && parts[1] === 'historico' && parts[2] && parts[3] === 'files' && parts[4]) {
+      const hist = await loadHistory();
+      const entry = hist.find((h) => h.id === parts[2]);
+      const filePath = entry?.arquivos?.[parts[4]];
+      if (!filePath) return sendJson(res, 404, { erro: 'Arquivo não encontrado no histórico.' });
+      const ext = path.extname(filePath).slice(1);
+      const typeByExt = { webm: 'video/webm', mp4: 'video/mp4', pdf: 'application/pdf', zip: 'application/zip', json: 'application/json; charset=utf-8', html: 'text/html; charset=utf-8', srt: 'text/plain; charset=utf-8', vtt: 'text/vtt; charset=utf-8', txt: 'text/plain; charset=utf-8', md: 'text/markdown; charset=utf-8', mp3: 'audio/mpeg' };
+      const data = await readFile(filePath).catch(() => null);
+      if (!data) return sendJson(res, 404, { erro: 'Arquivo da versão anterior não está mais no disco.' });
+      res.writeHead(200, {
+        'Content-Type': typeByExt[ext] || 'application/octet-stream',
+        'Content-Disposition': `attachment; filename="${entry.fileNames?.[parts[4]] || path.basename(filePath)}"`,
+        'Access-Control-Allow-Origin': '*',
+      });
+      return res.end(data);
+    }
+
     if (req.method === 'GET' && url.pathname === '/api/platforms') {
       return sendJson(res, 200, { plataformas: listPlatforms() });
     }
@@ -208,7 +241,7 @@ const server = http.createServer(async (req, res) => {
         log: (m) => logs.push(m),
       });
       if (!telas.length) return sendJson(res, 422, { erro: 'Nenhuma tela foi encontrada na varredura. Confira a URL e se o sistema abre sem login.', logs });
-      const guide = buildGuide({ sistemaNome: body.titulo || '', url: body.url, telas, assistente: body.assistente });
+      const guide = await enrichGuideWithAi(buildGuide({ sistemaNome: body.titulo || '', url: body.url, telas, assistente: body.assistente }), (m) => logs.push(m));
       const plans = buildModulePlans({ url: body.url, guide, domInicial: telas[0] });
       return sendJson(res, 200, {
         guide, plans, logs,
@@ -229,14 +262,14 @@ const server = http.createServer(async (req, res) => {
       }
       const session = {
         id: `pipe-${Date.now().toString(36)}`,
-        plataforma: adapterRun.id,
+        plataforma: adapterRun.id, adapter: adapterRun,
         status: 'na-fila', titulo: body.titulo || `Pacote ${body.guide.sistema || ''}`,
         url: body.url, guide: body.guide, plans: body.plans, assistente: body.assistente,
         headed: body.headed !== false,
         loginWaitSeconds: Math.min(300, Math.max(0, Number(body.loginWaitSeconds) || 0)),
         maxVideos: Math.min(20, Math.max(1, Number(body.maxVideos) || 3)),
         log: [], tempos: [], arquivos: {}, fileNames: {}, tamanhos: {},
-        checklist: { assistenteJson: false, videos: [], manualPdf: false, legendas: false, pacote: false },
+        checklist: { assistenteJson: false, videos: [], manualPdf: false, legendas: false, pacote: false, paginaCliente: false, relatorioMudancas: false },
         videos: [], stopRequested: false, erro: null, duracaoSegundos: 0,
       };
       sessions.set(session.id, session);
@@ -319,7 +352,7 @@ const server = http.createServer(async (req, res) => {
         const filePath = session.arquivos[parts[4]];
         if (!filePath) return sendJson(res, 404, { erro: 'Arquivo ainda não gerado.' });
         const ext = path.extname(filePath).slice(1);
-        const typeByExt = { webm: 'video/webm', mp4: 'video/mp4', pdf: 'application/pdf', zip: 'application/zip', json: 'application/json; charset=utf-8', html: 'text/html; charset=utf-8', srt: 'text/plain; charset=utf-8', vtt: 'text/vtt; charset=utf-8', txt: 'text/plain; charset=utf-8' };
+        const typeByExt = { webm: 'video/webm', mp4: 'video/mp4', pdf: 'application/pdf', zip: 'application/zip', json: 'application/json; charset=utf-8', html: 'text/html; charset=utf-8', srt: 'text/plain; charset=utf-8', vtt: 'text/vtt; charset=utf-8', txt: 'text/plain; charset=utf-8', mp3: 'audio/mpeg', wav: 'audio/wav' };
         const filename = (session.fileNames && session.fileNames[parts[4]]) || (FILE_TYPES[parts[4]] || [path.basename(filePath)])[0];
         const type = typeByExt[ext] || 'application/octet-stream';
         const data = await readFile(filePath);

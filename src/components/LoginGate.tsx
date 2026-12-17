@@ -26,6 +26,7 @@ interface Session {
   token?: string;
   modo: 'mariadb' | 'local-backend' | 'local-navegador';
   expiraEm: number;
+  deveTrocarSenha?: boolean;
 }
 
 interface LocalUser {
@@ -34,6 +35,7 @@ interface LocalUser {
   papel: 'admin' | 'comum';
   sal: string;
   hash: string;
+  deveTrocarSenha?: boolean;
 }
 
 const sha256 = async (texto: string): Promise<string> => {
@@ -51,7 +53,7 @@ async function loadLocalUsers(): Promise<LocalUser[]> {
   } catch { /* recria abaixo */ }
   const sal = randomSal();
   const users: LocalUser[] = [{
-    login: 'admin', nome: 'Administrador', papel: 'admin',
+    login: 'admin', nome: 'Administrador', papel: 'admin', deveTrocarSenha: true,
     sal, hash: await sha256(`${sal}:admin`),
   }];
   localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(users));
@@ -132,7 +134,7 @@ export function LoginGate({ children }: { children: React.ReactNode }) {
         const data = await r.json().catch(() => ({}));
         if (r.ok && data.token) {
           persist({
-            login: data.usuario.login, nome: data.usuario.nome, papel: data.usuario.papel,
+            login: data.usuario.login, nome: data.usuario.nome, papel: data.usuario.papel, deveTrocarSenha: Boolean(data.usuario.deveTrocarSenha),
             token: data.token,
             modo: data.banco?.modo === 'mariadb' ? 'mariadb' : 'local-backend',
             expiraEm: Date.now() + 12 * 60 * 60 * 1000,
@@ -158,7 +160,7 @@ export function LoginGate({ children }: { children: React.ReactNode }) {
         return;
       }
       persist({
-        login: user.login, nome: user.nome, papel: user.papel,
+        login: user.login, nome: user.nome, papel: user.papel, deveTrocarSenha: Boolean(user.deveTrocarSenha),
         modo: 'local-navegador', expiraEm: Date.now() + 12 * 60 * 60 * 1000,
       });
     } finally {
@@ -181,6 +183,7 @@ export function LoginGate({ children }: { children: React.ReactNode }) {
   const handleChangePassword = async () => {
     setAccountMsg('');
     if (novaSenha.length < 4) { setAccountMsg('A nova senha precisa ter pelo menos 4 caracteres.'); return; }
+    if (novaSenha === 'admin') { setAccountMsg('Escolha uma senha diferente da padrão (admin).'); return; }
     if (session?.token) {
       const r = await fetch(`${BACKEND}/api/auth/change-password`, {
         method: 'POST',
@@ -196,11 +199,13 @@ export function LoginGate({ children }: { children: React.ReactNode }) {
         setAccountMsg('Senha atual incorreta.');
         return;
       }
+      user.deveTrocarSenha = false;
       user.sal = randomSal();
       user.hash = await sha256(`${user.sal}:${novaSenha}`);
       localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(users));
     }
     setSenhaAtual(''); setNovaSenha('');
+    if (session?.deveTrocarSenha) persist({ ...session, deveTrocarSenha: false });
     setAccountMsg('✅ Senha trocada com sucesso.');
   };
 
@@ -270,6 +275,44 @@ export function LoginGate({ children }: { children: React.ReactNode }) {
             </p>
           )}
         </form>
+      </div>
+    );
+  }
+
+  if (session.deveTrocarSenha) {
+    return (
+      <div style={{
+        minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: 'radial-gradient(1000px 600px at 50% -10%, rgba(37,99,235,0.35), transparent), #060C18',
+        padding: 20, fontFamily: "'Outfit','Inter',system-ui,sans-serif",
+      }}>
+        <div style={{
+          width: '100%', maxWidth: 400, background: '#101D33',
+          border: '1px solid rgba(56,189,248,0.3)', borderRadius: 18,
+          padding: '34px 32px', boxShadow: '0 24px 60px rgba(0,0,0,0.55)',
+        }}>
+          <div style={{ textAlign: 'center', marginBottom: 18 }}>
+            <img src="/guia-logo.svg" alt="Guia" style={{ width: 64, height: 52, objectFit: 'contain' }} />
+            <h1 style={{ color: '#F1F5F9', fontSize: '1.4rem', fontWeight: 900, margin: '8px 0 6px' }}>Troque a senha padrão</h1>
+            <p style={{ color: '#94A3B8', fontSize: '0.82rem', lineHeight: 1.6, margin: 0 }}>
+              Você entrou com a senha padrão. Por segurança, defina uma senha sua para continuar.
+            </p>
+          </div>
+          <label style={labelStyle} htmlFor="guia-senha-atual">Senha atual</label>
+          <input id="guia-senha-atual" style={{ ...inputStyle, marginBottom: 14 }} type="password" value={senhaAtual}
+            onChange={(e) => setSenhaAtual(e.target.value)} autoComplete="current-password" />
+          <label style={labelStyle} htmlFor="guia-nova-senha">Nova senha</label>
+          <input id="guia-nova-senha" style={{ ...inputStyle, marginBottom: 18 }} type="password" value={novaSenha}
+            onChange={(e) => setNovaSenha(e.target.value)} autoComplete="new-password" />
+          {accountMsg && (
+            <div style={{
+              background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.45)',
+              color: '#fca5a5', borderRadius: 10, padding: '10px 12px', fontSize: '0.8rem', marginBottom: 14,
+            }}>{accountMsg}</div>
+          )}
+          <button type="button" style={primaryBtn} onClick={handleChangePassword}>Salvar nova senha e entrar</button>
+          <button type="button" onClick={handleLogout} style={{ ...smallBtn, width: '100%', marginTop: 12 }}>Sair</button>
+        </div>
       </div>
     );
   }

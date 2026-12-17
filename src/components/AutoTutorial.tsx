@@ -29,7 +29,8 @@ interface ModulePlan { modulo: string; titulo: string; objetivo: string; actions
 interface SessionState {
   id: string; status: string; log: string[]; erro: string | null;
   arquivos: string[]; fileNames: Record<string, string>; tamanhos: Record<string, number>;
-  checklist: { assistenteJson: boolean; videos: { modulo: string; titulo: string; duracaoSegundos: number }[]; manualPdf: boolean; legendas: boolean; pacote: boolean } | null;
+  checklist: { assistenteJson: boolean; videos: { modulo: string; titulo: string; duracaoSegundos: number }[]; manualPdf: boolean; legendas: boolean; pacote: boolean; paginaCliente?: boolean; relatorioMudancas?: boolean } | null;
+  mudancas?: { semMudancas: boolean; videosParaRegravar: string[] } | null;
 }
 
 interface Props {
@@ -60,10 +61,10 @@ export function AutoTutorial({ defaultUrl, assistantName, assistantGender, onAss
   const [plataforma, setPlataforma] = useState('web');
   const PLATAFORMAS = [
     { id: 'web', nome: '🌐 Web (navegador)', disponivel: true, info: 'Disponível nesta versão. Roda em Windows, Linux e Mac e captura qualquer sistema web pela URL.' },
-    { id: 'windows', nome: '🪟 Windows (app desktop)', disponivel: false, info: 'Próxima etapa. Caminho técnico: UI Automation/WinAppDriver + captura de janela, rodando no PC Windows.' },
+    { id: 'windows', nome: '🪟 Windows (app desktop)', disponivel: true, info: 'Disponível rodando o Guia no PC Windows, com o programa aberto. No campo URL informe o título da janela do programa. Captura com ffmpeg (gdigrab).' },
     { id: 'macos', nome: '🍎 macOS (app desktop)', disponivel: false, info: 'Próxima etapa. Caminho técnico: Accessibility API + ScreenCaptureKit, com permissões do Mac.' },
     { id: 'linux', nome: '🐧 Linux (app desktop)', disponivel: false, info: 'Próxima etapa. Caminho técnico: AT-SPI/xdotool + captura PipeWire/ffmpeg.' },
-    { id: 'android', nome: '🤖 Android (app)', disponivel: false, info: 'Próxima etapa. Caminho técnico: ADB + UIAutomator/Appium + gravação screenrecord/scrcpy, com aparelho/emulador.' },
+    { id: 'android', nome: '🤖 Android (app)', disponivel: true, info: 'Disponível com aparelho/emulador Android conectado por USB (depuração USB) + adb. No campo URL informe o pacote do app (ex.: com.empresa.sistema).' },
     { id: 'ios', nome: '📱 iOS (app)', disponivel: false, info: 'Próxima etapa. Caminho técnico: WebDriverAgent/XCTest via Appium + ReplayKit/simulator; exige um Mac e assinatura Apple.' },
   ];
   const plataformaAtual = PLATAFORMAS.find((p) => p.id === plataforma) || PLATAFORMAS[0];
@@ -78,11 +79,20 @@ export function AutoTutorial({ defaultUrl, assistantName, assistantGender, onAss
   const [plans, setPlans] = useState<ModulePlan[]>([]);
   const [telas, setTelas] = useState<any[]>([]);
   const [session, setSession] = useState<SessionState | null>(null);
+  const [historico, setHistorico] = useState<any[]>([]);
   const pollRef = useRef<number | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
 
   const executando = session && ['na-fila', 'executando'].includes(session.status);
   const checklist = session?.checklist;
+
+  const loadHistorico = useCallback(async () => {
+    try {
+      const r = await fetch(`${BACKEND}/api/historico`);
+      const d = await r.json();
+      setHistorico(d.historico || []);
+    } catch { setHistorico([]); }
+  }, []);
 
   const checkBackend = useCallback(async () => {
     try {
@@ -91,7 +101,7 @@ export function AutoTutorial({ defaultUrl, assistantName, assistantGender, onAss
     } catch { setBackendOk(false); }
   }, []);
 
-  useEffect(() => { checkBackend(); }, [checkBackend]);
+  useEffect(() => { checkBackend(); loadHistorico(); }, [checkBackend, loadHistorico]);
   useEffect(() => { logRef.current?.scrollTo({ top: logRef.current.scrollHeight }); }, [session?.log.length]);
 
   const analisar = async () => {
@@ -126,6 +136,7 @@ export function AutoTutorial({ defaultUrl, assistantName, assistantGender, onAss
           const rr = await fetch(`${BACKEND}/api/sessions/${data.id}`);
           const ss = await rr.json();
           setSession(ss);
+          if (['concluido', 'erro', 'interrompido'].includes(ss.status)) loadHistorico();
           if (['concluido', 'erro', 'interrompido'].includes(ss.status) && pollRef.current) {
             window.clearInterval(pollRef.current);
           }
@@ -350,7 +361,9 @@ export function AutoTutorial({ defaultUrl, assistantName, assistantGender, onAss
               <li>{checklist.assistenteJson ? '✓' : '…'} 1–2. Base varrida + assistente em JSON</li>
               <li>{checklist.manualPdf ? '✓' : '…'} 3. Manual completo em PDF</li>
               <li>{checklist.videos.length ? '✓' : '…'} 4. Vídeos em partes, um por módulo{checklist.videos.length ? `: ${checklist.videos.map((v) => `${v.modulo} (${v.duracaoSegundos}s)`).join(', ')}` : ''}</li>
-              <li>{checklist.legendas ? '✓' : '…'} Legenda .srt de cada vídeo (para gerar o áudio/narração depois num editor) + .vtt + roteiro .txt — e legenda queimada no vídeo</li>
+              <li>{checklist.legendas ? '✓' : '…'} Legenda .srt de cada vídeo + .vtt + roteiro .txt — legenda queimada e narração por voz no MP4 (voz do avatar; sem voz disponível, avisa no log)</li>
+              <li>{checklist.relatorioMudancas ? '✓' : '…'} Relatório do que mudou desde a última varredura{session.mudancas ? (session.mudancas.semMudancas ? ' (sem mudanças)' : ` — regravar: ${session.mudancas.videosParaRegravar.join(', ') || 'nenhum'}`) : ''}</li>
+              <li>{checklist.paginaCliente ? '✓' : '…'} Página do cliente (pagina-cliente/index.html: vídeos + manual + chat)</li>
               <li>{checklist.pacote ? '✓' : '…'} 5. Pacote .zip com tudo junto</li>
             </ul>
           )}
@@ -382,6 +395,32 @@ export function AutoTutorial({ defaultUrl, assistantName, assistantGender, onAss
             {session.log.join('\n') || 'Iniciando…'}
           </div>
           {session.erro && <div style={{ color: '#ff8fa3', fontSize: '0.76rem', marginTop: 10 }}>{session.erro}</div>}
+        </div>
+      )}
+
+      {historico.length > 0 && (
+        <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.09)', borderRadius: 12, padding: 16 }}>
+          <div style={{ color: '#fff', fontWeight: 800, fontSize: '0.85rem', marginBottom: 10 }}>
+            🕘 Histórico de versões por sistema
+          </div>
+          {historico.slice(0, 10).map((h) => (
+            <div key={h.id} style={{ borderTop: '1px solid rgba(255,255,255,0.07)', padding: '10px 0' }}>
+              <div style={{ color: '#F1F5F9', fontSize: '0.78rem', fontWeight: 700 }}>
+                {h.sistema} <span style={{ color: '#94A3B8', fontWeight: 400 }}>
+                  · {new Date(h.geradoEm).toLocaleString('pt-BR')} · {h.plataforma} · assistente {h.assistente}
+                  {h.videos?.length ? ` · ${h.videos.length} vídeo(s)` : ''}
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+                {(h.arquivos || []).filter((k: string) => ['pacote', 'manualPdf', 'guiaJson', 'paginaCliente', 'relatorioMudancas'].includes(k)).map((key: string) => (
+                  <a key={key} href={`${BACKEND}/api/historico/${h.id}/files/${key}`} download
+                    style={{ ...smallBtn, textDecoration: 'none', display: 'inline-block' }}>
+                    ⬇ {h.fileNames?.[key] || key}
+                  </a>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       )}
 

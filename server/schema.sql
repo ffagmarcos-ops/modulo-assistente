@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
   senha_hash VARCHAR(255) NOT NULL,          -- scrypt$sal$hash (nunca texto puro)
   papel ENUM('admin','comum') NOT NULL DEFAULT 'comum',
   ativo TINYINT(1) NOT NULL DEFAULT 1,
+  trocar_senha TINYINT(1) NOT NULL DEFAULT 0,
   criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   atualizado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
