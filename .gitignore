@@ -26,3 +26,6 @@ dist-ssr
 # Scratch folder containing local credential scripts
 scratch/
 
+
+# Vídeos/pacotes gerados pelo Gravador Automático
+server/output/

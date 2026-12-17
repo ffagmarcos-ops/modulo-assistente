@@ -1,5 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ScannerConsole } from './components/ScannerConsole';
+import { TutorialRecorder, type TutorialMeta } from './components/TutorialRecorder';
+import { AutoTutorial } from './components/AutoTutorial';
+import { KnowledgeEditor, unansweredStorageKey } from './components/KnowledgeEditor';
+import { BackupPanel } from './components/BackupPanel';
 
 /* ==========================================================================
    GUIA DE ARQUITETURA E ORIENTAÇÃO - PORTAL DO ASSISTENTE VIRTUAL
@@ -556,7 +560,8 @@ export default function App() {
 
   // --- GOOGLE AI STUDIO E ESTADO DE PODCAST DIALOGADO ---
   // Controle de abas: 'chat' (Guia), 'podcast' (Vozes) ou 'training' (LMS)
-  const [activeTab, setActiveTab] = useState<'chat' | 'podcast' | 'training'>('chat');
+  const [activeTab, setActiveTab] = useState<'chat' | 'podcast' | 'training' | 'tutorials' | 'editor'>('chat');
+  const [tutorialMode, setTutorialMode] = useState<'auto' | 'manual'>('auto');
   // Chave API do Gemini (salva em localStorage para persistência fácil)
   const [geminiApiKey, setGeminiApiKey] = useState<string>(() => localStorage.getItem('gemini_api_key') || '');
   // Tópico selecionado atualmente (módulo ou fluxo de trabalho) para o podcast
@@ -615,6 +620,70 @@ export default function App() {
       window.speechSynthesis?.cancel();
     };
   }, []);
+
+
+  /* =======================================================================
+     EDITOR / BACKUP / TUTORIAIS — sincronização com o repositório local
+     ======================================================================= */
+  // Atualiza a base do assistente ativo e grava no repositório (localStorage)
+  const handleGeneratedJsonChange = (novoJson: any) => {
+    setGeneratedJson(novoJson);
+    if (!scannedUrl) return;
+    setSavedAssistants(prev => {
+      const updated = prev.map(item =>
+        item.url === scannedUrl ? { ...item, sistema: novoJson.sistema, json: novoJson } : item
+      );
+      try { localStorage.setItem('saved_assistants_repository', JSON.stringify(updated)); } catch (e) { console.error(e); }
+      return updated;
+    });
+  };
+
+  // Salva/remove metadados de tutorial em vídeo dentro da base do assistente
+  const handleSaveTutorial = (meta: TutorialMeta) => {
+    if (!generatedJson) return;
+    handleGeneratedJsonChange({ ...generatedJson, tutoriais: [meta, ...(generatedJson.tutoriais || [])] });
+  };
+  const handleDeleteTutorial = (id: string) => {
+    if (!generatedJson) return;
+    handleGeneratedJsonChange({ ...generatedJson, tutoriais: (generatedJson.tutoriais || []).filter((t: any) => t.id !== id) });
+  };
+
+  // Importa assistentes de um arquivo de backup e abre o primeiro no painel
+  const handleImportAssistants = (imported: any[]) => {
+    if (!imported.length) return;
+    setSavedAssistants(prev => {
+      const urls = new Set(imported.map(a => a.url));
+      const updated = [...imported, ...prev.filter(item => !urls.has(item.url))];
+      try { localStorage.setItem('saved_assistants_repository', JSON.stringify(updated)); } catch (e) { console.error(e); }
+      return updated;
+    });
+    const first = imported[0];
+    setScannedUrl(first.url);
+    setInputUrl(first.url);
+    setGeneratedJson(first.json);
+    setAssistantName(first.assistantName);
+    setAssistantGender(first.assistantGender);
+    setSupplementaryText(first.supplementaryText || '');
+    setIsScanning(false);
+    setIsScanned(true);
+    setChatMessages([{
+      sender: 'assistant',
+      text: `🤖 **Assistente importado com sucesso!**\n\nEu sou o ${first.assistantName}, guia do **${first.json.sistema}**. A base foi restaurada do backup e já está salva neste navegador.`
+    }]);
+  };
+
+  // Item do repositório do assistente ativo (para exportação de backup)
+  const activeAssistantItem = generatedJson
+    ? (savedAssistants.find(item => item.url === scannedUrl) || {
+        id: Date.now().toString(),
+        sistema: generatedJson.sistema,
+        url: scannedUrl,
+        assistantName,
+        assistantGender,
+        supplementaryText,
+        json: generatedJson
+      })
+    : null;
 
   const handleStartScan = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1331,6 +1400,16 @@ export default function App() {
           if (manualMatch) {
             matchedResponse = manualMatch;
           } else {
+            // Registra a pergunta sem resposta para virar FAQ no Editor
+            try {
+              const key = unansweredStorageKey(scannedUrl);
+              const raw = localStorage.getItem(key);
+              const list = raw ? JSON.parse(raw) : [];
+              const norm = text.trim().toLowerCase();
+              if (norm && !list.some((q: any) => q.pergunta.trim().toLowerCase() === norm)) {
+                localStorage.setItem(key, JSON.stringify([{ pergunta: text.trim(), data: new Date().toISOString() }, ...list].slice(0, 100)));
+              }
+            } catch (e) { console.error(e); }
             // Standard help
             matchedResponse = `Desculpe, não consegui compreender totalmente sua dúvida. \n\n` +
               `Como sou o guia explicativo do **${generatedJson?.sistema || 'ERP'}**, você pode:\n` +
@@ -1433,14 +1512,14 @@ export default function App() {
       width: 60px;
       height: 60px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #8338ec, #3a86ff);
+      background: linear-gradient(135deg, #2563EB, #38BDF8);
       color: #ffffff;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 24px;
       cursor: pointer;
-      box-shadow: 0 6px 20px rgba(131, 56, 236, 0.4);
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
       z-index: 999999;
       transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       border: none;
@@ -1448,7 +1527,7 @@ export default function App() {
     }
     .agy-chat-trigger:hover {
       transform: scale(1.06) rotate(5deg);
-      box-shadow: 0 8px 24px rgba(131, 56, 236, 0.5);
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.5);
     }
     .agy-chat-trigger.active {
       transform: scale(0.9) rotate(90deg);
@@ -1464,7 +1543,7 @@ export default function App() {
       width: 380px;
       height: 550px;
       max-height: calc(100vh - 120px);
-      background-color: #111115;
+      background-color: #101D33;
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 16px;
       box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
@@ -1486,7 +1565,7 @@ export default function App() {
     /* Header styling */
     .agy-chat-header {
       padding: 16px 20px;
-      background: linear-gradient(135deg, #17171e, #111115);
+      background: linear-gradient(135deg, #15263F, #101D33);
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       display: flex;
       align-items: center;
@@ -1496,8 +1575,8 @@ export default function App() {
       width: 38px;
       height: 38px;
       border-radius: 50%;
-      background-color: rgba(131, 56, 236, 0.15);
-      border: 1px solid rgba(131, 56, 236, 0.3);
+      background-color: rgba(37, 99, 235, 0.15);
+      border: 1px solid rgba(37, 99, 235, 0.3);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1515,12 +1594,12 @@ export default function App() {
     }
     .agy-chat-subtitle {
       font-size: 10px;
-      color: #8b8e99;
+      color: #94A3B8;
     }
     .agy-chat-close {
       background: none;
       border: none;
-      color: #8b8e99;
+      color: #94A3B8;
       font-size: 18px;
       cursor: pointer;
       outline: none;
@@ -1532,8 +1611,8 @@ export default function App() {
 
     /* TTS Audio Header Bar */
     .agy-tts-bar {
-      background-color: rgba(131, 56, 236, 0.1);
-      border-bottom: 1px solid rgba(131, 56, 236, 0.2);
+      background-color: rgba(37, 99, 235, 0.1);
+      border-bottom: 1px solid rgba(37, 99, 235, 0.2);
       padding: 8px 16px;
       display: none;
       align-items: center;
@@ -1543,7 +1622,7 @@ export default function App() {
     }
     .agy-tts-info {
       font-size: 10px;
-      color: #a16cff;
+      color: #38BDF8;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -1556,7 +1635,7 @@ export default function App() {
     }
     .agy-tts-bar-element {
       width: 2px;
-      background-color: #8338ec;
+      background-color: #2563EB;
       border-radius: 1px;
       animation: waveBounce 0.8s ease infinite alternate;
     }
@@ -1589,7 +1668,7 @@ export default function App() {
       display: flex;
       flex-direction: column;
       gap: 14px;
-      background-color: #0c0c0f;
+      background-color: #060C18;
     }
     .agy-chat-msg-row {
       display: flex;
@@ -1614,13 +1693,13 @@ export default function App() {
       color: #e5e7eb;
     }
     .agy-chat-msg-row.user .agy-chat-bubble {
-      background-color: #8338ec;
+      background-color: #2563EB;
       color: #ffffff;
       border-bottom-right-radius: 2px;
-      box-shadow: 0 4px 10px rgba(131, 56, 236, 0.2);
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.2);
     }
     .agy-chat-msg-row.assistant .agy-chat-bubble {
-      background-color: #1b1b22;
+      background-color: #15263F;
       border: 1px solid rgba(255, 255, 255, 0.02);
       border-bottom-left-radius: 2px;
     }
@@ -1632,7 +1711,7 @@ export default function App() {
       top: 5px;
       background: none;
       border: none;
-      color: #8b8e99;
+      color: #94A3B8;
       cursor: pointer;
       font-size: 11px;
       opacity: 0.5;
@@ -1640,7 +1719,7 @@ export default function App() {
     }
     .agy-speak-trigger-btn:hover {
       opacity: 1;
-      color: #a16cff;
+      color: #38BDF8;
       transform: scale(1.15);
     }
 
@@ -1662,7 +1741,7 @@ export default function App() {
       display: flex;
       gap: 6px;
       overflow-x: auto;
-      background-color: #0c0c0f;
+      background-color: #060C18;
       flex-shrink: 0;
     }
     .agy-chat-suggestions::-webkit-scrollbar {
@@ -1690,7 +1769,7 @@ export default function App() {
     .agy-chat-input-form {
       padding: 12px 16px;
       border-top: 1px solid rgba(255, 255, 255, 0.06);
-      background-color: #111115;
+      background-color: #101D33;
       display: flex;
       gap: 8px;
       align-items: center;
@@ -1698,7 +1777,7 @@ export default function App() {
     }
     .agy-chat-input {
       flex: 1;
-      background-color: #09090b;
+      background-color: #060C18;
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 8px;
       padding: 10px 14px;
@@ -1710,7 +1789,7 @@ export default function App() {
       color: #666;
     }
     .agy-chat-send {
-      background-color: #8338ec;
+      background-color: #2563EB;
       border: none;
       color: #ffffff;
       width: 36px;
@@ -1720,11 +1799,11 @@ export default function App() {
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: 0 4px 10px rgba(131, 56, 236, 0.3);
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
       transition: background-color 0.2s;
     }
     .agy-chat-send:hover {
-      background-color: #722bd4;
+      background-color: #1D4ED8;
     }
 
     /* Scrollbars */
@@ -1732,33 +1811,33 @@ export default function App() {
       width: 4px;
     }
     .agy-chat-messages::-webkit-scrollbar-track {
-      background: #0c0c0f;
+      background: #060C18;
     }
     .agy-chat-messages::-webkit-scrollbar-thumb {
       background: rgba(255, 255, 255, 0.06);
       border-radius: 4px;
     }
     .agy-chat-messages::-webkit-scrollbar-thumb:hover {
-      background: #8338ec;
+      background: #2563EB;
     }
   </style>
 </head>
-<body style="background-color: #09090b; color: #fff; padding: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh;">
+<body style="background-color: #060C18; color: #fff; padding: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh;">
 
   <div style="max-width: 500px; text-align: center;">
-    <h1 style="font-size: 26px; font-weight: 900; margin-bottom: 12px; background: linear-gradient(135deg, #a16cff, #3a86ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Widget de Ajuda Flutuante</h1>
-    <p style="font-size: 14px; color: #8b8e99; margin-bottom: 24px; line-height: 1.6;">
+    <h1 style="font-size: 26px; font-weight: 900; margin-bottom: 12px; background: linear-gradient(135deg, #38BDF8, #38BDF8); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Widget de Ajuda Flutuante</h1>
+    <p style="font-size: 14px; color: #94A3B8; margin-bottom: 24px; line-height: 1.6;">
       Este arquivo contém o chat flutuante e a lógica de NLP offline baseada no banco de dados JSON escaneado.
       **Funciona totalmente local, sem gastar tokens de IA, com áudio narração integrada!**
     </p>
-    <div style="background-color: #111115; border: 1px solid rgba(255, 255, 255, 0.06); padding: 18px; border-radius: 10px; font-size: 11px; text-align: left; color: #b5b5b9; line-height: 1.5; margin-bottom: 24px;">
+    <div style="background-color: #101D33; border: 1px solid rgba(255, 255, 255, 0.06); padding: 18px; border-radius: 10px; font-size: 11px; text-align: left; color: #CBD5E1; line-height: 1.5; margin-bottom: 24px;">
       <strong>Como integrar em seu próprio sistema:</strong><br>
-      1. Abra este arquivo no editor e copie as tags <code style="color: #a16cff;">&lt;style&gt;</code> e a tag <code style="color: #a16cff;">&lt;div class="agy-widget-container"&gt;</code>.<br>
-      2. Cole ambas no final do arquivo HTML do seu ERP (logo antes do fechamento da tag <code style="color: #a16cff;">&lt;/body&gt;</code>).<br>
-      3. Adicione o FontAwesome link na seção <code style="color: #a16cff;">&lt;head&gt;</code> caso os ícones de áudio não carreguem.
+      1. Abra este arquivo no editor e copie as tags <code style="color: #38BDF8;">&lt;style&gt;</code> e a tag <code style="color: #38BDF8;">&lt;div class="agy-widget-container"&gt;</code>.<br>
+      2. Cole ambas no final do arquivo HTML do seu ERP (logo antes do fechamento da tag <code style="color: #38BDF8;">&lt;/body&gt;</code>).<br>
+      3. Adicione o FontAwesome link na seção <code style="color: #38BDF8;">&lt;head&gt;</code> caso os ícones de áudio não carreguem.
     </div>
     
-    <span style="font-size: 12px; color: #8338ec; font-weight: 700;">➔ Teste o chat flutuante e a narração de voz clicando no balão lilás no canto inferior direito!</span>
+    <span style="font-size: 12px; color: #2563EB; font-weight: 700;">➔ Teste o chat flutuante e a narração de voz clicando no balão lilás no canto inferior direito!</span>
   </div>
 
   <!-- FLOATING CHAT WIDGET CONTAINER -->
@@ -1777,17 +1856,17 @@ export default function App() {
           ${assistantGender === 'masculino' ? `
             <svg viewBox="0 0 100 100" style="width:100%; height:100%; display:block;">
               <circle cx="50" cy="50" r="50" fill="#2b1b54" />
-              <path d="M50 15a18 18 0 0 0-18 18c0 14 18 32 18 32s18-18 18-32a18 18 0 0 0-18-18z" fill="#8338ec"/>
+              <path d="M50 15a18 18 0 0 0-18 18c0 14 18 32 18 32s18-18 18-32a18 18 0 0 0-18-18z" fill="#2563EB"/>
               <circle cx="50" cy="32" r="10" fill="#fbc3a6" />
-              <path d="M50 48c-12 0-22 6-25 15h50c-3-9-13-15-25-15z" fill="#3a86ff" />
-              <rect x="42" y="38" width="16" height="6" fill="#8338ec" rx="2" />
+              <path d="M50 48c-12 0-22 6-25 15h50c-3-9-13-15-25-15z" fill="#38BDF8" />
+              <rect x="42" y="38" width="16" height="6" fill="#2563EB" rx="2" />
             </svg>
           ` : `
             <svg viewBox="0 0 100 100" style="width:100%; height:100%; display:block;">
               <circle cx="50" cy="50" r="50" fill="#1b2554" />
               <path d="M50 12c-12 0-22 10-22 22 0 15 22 36 22 36s22-21 22-36c0-12-10-22-22-22z" fill="#ff007f"/>
               <circle cx="50" cy="30" r="10" fill="#ffd1b3" />
-              <path d="M50 46c-11 0-20 5-23 13h46c-3-8-12-13-23-13z" fill="#3a86ff" />
+              <path d="M50 46c-11 0-20 5-23 13h46c-3-8-12-13-23-13z" fill="#38BDF8" />
               <path d="M28 32c0-8 6-14 14-14h16c8 0 14 6 14 14v6H28v-6z" fill="#ff007f" />
             </svg>
           `}
@@ -1989,7 +2068,7 @@ export default function App() {
       let parsedText = text
         .replace(/\\*\\*(.*?)\\*\\*/g, '<strong>$1</strong>')
         .replace(/\\*(.*?)\\*/g, '<em>$1</em>')
-        .replace(/\`([^\`]+)\`/g, '<code style="background-color:rgba(0,0,0,0.2);padding:2px 4px;border-radius:4px;color:#a16cff;">$1</code>')
+        .replace(/\`([^\`]+)\`/g, '<code style="background-color:rgba(0,0,0,0.2);padding:2px 4px;border-radius:4px;color:#38BDF8;">$1</code>')
         .replace(/\\n/g, '<br>');
         
       bubble.innerHTML = parsedText;
@@ -2199,17 +2278,15 @@ export default function App() {
   ];
 
   return (
-    <div className="app-container" style={{ display: 'flex', flexDirection: 'column', height: '100vh', backgroundColor: '#09090b' }}>
+    <div className="app-container" style={{ display: 'flex', flexDirection: 'column', height: '100vh', backgroundColor: '#060C18' }}>
       
       {/* Top Banner Scanner */}
       <header className="top-scanner-bar" style={{ flexShrink: 0 }}>
         <div className="scanner-title-group">
-          <div className="scanner-logo" style={{ background: 'linear-gradient(135deg, #8338ec, #3a86ff)' }}>
-            <i className="fas fa-robot"></i>
-          </div>
+          <img className="scanner-logo-img" src="/guia-logo.svg" alt="Guia" />
           <div>
-            <h1 className="scanner-title">Virtual Assistant AI Chat Guide</h1>
-            <span className="scanner-subtitle">Rastreie qualquer sistema e ative um assistente de aprendizado didático</span>
+            <h1 className="scanner-title">Guia</h1>
+            <span className="scanner-subtitle">Crie e leia tutoriais passo a passo</span>
           </div>
         </div>
 
@@ -2234,7 +2311,7 @@ export default function App() {
               border: readmeFileName ? '1px solid #10b981' : '1px solid rgba(255,255,255,0.08)',
               borderRadius: '8px',
               padding: '10px 14px',
-              color: readmeFileName ? '#10b981' : '#b5b5b9',
+              color: readmeFileName ? '#10b981' : '#CBD5E1',
               fontSize: '0.72rem',
               fontWeight: 700,
               cursor: 'pointer',
@@ -2283,7 +2360,7 @@ export default function App() {
             type="submit"
             className="btn-scan"
             disabled={isScanning}
-            style={{ background: 'linear-gradient(135deg, #8338ec, #3a86ff)', flexShrink: 0 }}
+            style={{ background: 'linear-gradient(135deg, #2563EB, #38BDF8)', flexShrink: 0 }}
           >
             {isScanning ? (
               <>
@@ -2347,19 +2424,19 @@ export default function App() {
               width: '80px',
               height: '80px',
               borderRadius: '24px',
-              backgroundColor: 'rgba(131,56,236,0.1)',
-              border: '1px solid rgba(131,56,236,0.2)',
+              backgroundColor: 'rgba(37,99,235,0.1)',
+              border: '1px solid rgba(37,99,235,0.2)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               marginBottom: '24px',
-              boxShadow: '0 0 30px rgba(131, 56, 236, 0.25)',
+              boxShadow: '0 0 30px rgba(37, 99, 235, 0.25)',
               flexShrink: 0
             }}>
-              <i className="fas fa-network-wired" style={{ fontSize: '2.2rem', color: '#8338ec' }}></i>
+              <img src="/guia-logo.svg" alt="Guia" style={{ width: '54px', height: '44px', objectFit: 'contain' }} />
             </div>
             <h2 style={{ fontSize: '1.4rem', fontWeight: 900, color: '#fff', marginBottom: '12px', flexShrink: 0 }}>Geração de Guia Didático por IA</h2>
-            <p style={{ fontSize: '0.82rem', color: '#8b8e99', lineHeight: '1.6', marginBottom: '24px', flexShrink: 0 }}>
+            <p style={{ fontSize: '0.82rem', color: '#94A3B8', lineHeight: '1.6', marginBottom: '24px', flexShrink: 0 }}>
               Nosso rastreador inteligente analisa a URL do seu sistema, mapeia todas as telas, inputs e botões operacionais, e constrói instantaneamente uma base completa com mais de 500 artigos, FAQs e 1000 gatilhos de chat estruturados.
             </p>
 
@@ -2375,7 +2452,7 @@ export default function App() {
                 gap: '16px',
                 flexShrink: 0
               }}>
-                <h3 style={{ fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', color: '#8b8e99', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '6px', textAlign: 'left' }}>
+                <h3 style={{ fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', color: '#94A3B8', borderBottom: '1px solid rgba(255,255,255,0.06)', paddingBottom: '6px', textAlign: 'left' }}>
                   📂 Repositório de Assistentes Salvos ({savedAssistants.length})
                 </h3>
                 <div style={{
@@ -2404,14 +2481,14 @@ export default function App() {
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                           <strong style={{ fontSize: '0.82rem', color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '180px' }}>{assistant.sistema}</strong>
-                          <span style={{ fontSize: '0.58rem', backgroundColor: 'rgba(131,56,236,0.15)', color: '#a16cff', padding: '2px 6px', borderRadius: '4px', fontWeight: 800 }}>
+                          <span style={{ fontSize: '0.58rem', backgroundColor: 'rgba(37,99,235,0.15)', color: '#38BDF8', padding: '2px 6px', borderRadius: '4px', fontWeight: 800 }}>
                             {assistant.json?.modulos?.length || 0} Telas
                           </span>
                         </div>
                         <span style={{ display: 'block', fontSize: '0.62rem', color: 'rgba(255,255,255,0.3)', marginTop: '4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           URL: {assistant.url}
                         </span>
-                        <span style={{ display: 'block', fontSize: '0.65rem', color: '#b5b5b9', marginTop: '8px' }}>
+                        <span style={{ display: 'block', fontSize: '0.65rem', color: '#CBD5E1', marginTop: '8px' }}>
                           👤 Assistente: <strong>{assistant.assistantName}</strong> ({assistant.assistantGender === 'masculino' ? 'Lucas' : 'Sofia'})
                         </span>
                       </div>
@@ -2437,7 +2514,7 @@ export default function App() {
                           }}
                           style={{
                             flex: 1,
-                            backgroundColor: '#8338ec',
+                            backgroundColor: '#2563EB',
                             border: 'none',
                             borderRadius: '6px',
                             color: '#fff',
@@ -2481,14 +2558,14 @@ export default function App() {
               </div>
             )}
 
-            <div style={{ display: 'flex', gap: '16px', fontSize: '0.72rem', color: '#b5b5b9', flexWrap: 'wrap', justifyContent: 'center', flexShrink: 0 }}>
-              <span style={{ backgroundColor: '#121217', padding: '6px 12px', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.03)' }}>
+            <div style={{ display: 'flex', gap: '16px', fontSize: '0.72rem', color: '#CBD5E1', flexWrap: 'wrap', justifyContent: 'center', flexShrink: 0 }}>
+              <span style={{ backgroundColor: '#101D33', padding: '6px 12px', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.03)' }}>
                 <i className="fas fa-shield-alt" style={{ marginRight: '6px', color: '#10b981' }}></i> Análise Segura
               </span>
-              <span style={{ backgroundColor: '#121217', padding: '6px 12px', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.03)' }}>
-                <i className="fas fa-file-code" style={{ marginRight: '6px', color: '#3a86ff' }}></i> Exportável em JSON
+              <span style={{ backgroundColor: '#101D33', padding: '6px 12px', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.03)' }}>
+                <i className="fas fa-file-code" style={{ marginRight: '6px', color: '#38BDF8' }}></i> Exportável em JSON
               </span>
-              <span style={{ backgroundColor: '#121217', padding: '6px 12px', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.03)' }}>
+              <span style={{ backgroundColor: '#101D33', padding: '6px 12px', borderRadius: '20px', border: '1px solid rgba(255,255,255,0.03)' }}>
                 <i className="fas fa-graduation-cap" style={{ marginRight: '6px', color: '#f59e0b' }}></i> Didático para Usuários
               </span>
             </div>
@@ -2531,7 +2608,7 @@ export default function App() {
             {/* Sidebar (left): Modules & Flow shortcuts */}
             <aside style={{
               width: '300px',
-              backgroundColor: '#121217',
+              backgroundColor: '#101D33',
               border: '1px solid rgba(255,255,255,0.06)',
               borderRadius: '12px',
               display: 'flex',
@@ -2560,7 +2637,7 @@ export default function App() {
                   border: '1px solid rgba(255,255,255,0.04)'
                 }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.55rem', color: '#8b8e99', textTransform: 'uppercase', marginBottom: '4px', fontWeight: 800 }}>Nome do Assistente</label>
+                    <label style={{ display: 'block', fontSize: '0.55rem', color: '#94A3B8', textTransform: 'uppercase', marginBottom: '4px', fontWeight: 800 }}>Nome do Assistente</label>
                     <input 
                       type="text" 
                       value={assistantName} 
@@ -2570,13 +2647,13 @@ export default function App() {
                           generatedJson.assistente.nome = e.target.value;
                         }
                       }}
-                      style={{ width: '100%', padding: '6px', fontSize: '0.72rem', backgroundColor: '#09090b', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '4px', color: '#fff', outline: 'none' }}
+                      style={{ width: '100%', padding: '6px', fontSize: '0.72rem', backgroundColor: '#060C18', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '4px', color: '#fff', outline: 'none' }}
                     />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.55rem', color: '#8b8e99', textTransform: 'uppercase', marginBottom: '4px', fontWeight: 800 }}>Avatar / Gênero</label>
+                    <label style={{ display: 'block', fontSize: '0.55rem', color: '#94A3B8', textTransform: 'uppercase', marginBottom: '4px', fontWeight: 800 }}>Avatar / Gênero</label>
                     <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                      <label style={{ fontSize: '0.68rem', color: '#b5b5b9', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+                      <label style={{ fontSize: '0.68rem', color: '#CBD5E1', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
                         <input 
                           type="radio" 
                           name="assistantGender" 
@@ -2586,7 +2663,7 @@ export default function App() {
                         />
                         Lucas (Masc)
                       </label>
-                      <label style={{ fontSize: '0.68rem', color: '#b5b5b9', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+                      <label style={{ fontSize: '0.68rem', color: '#CBD5E1', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
                         <input 
                           type="radio" 
                           name="assistantGender" 
@@ -2605,7 +2682,7 @@ export default function App() {
                     borderTop: '1px solid rgba(255,255,255,0.06)',
                     paddingTop: '8px'
                   }}>
-                    <label style={{ display: 'block', fontSize: '0.55rem', color: '#8b8e99', textTransform: 'uppercase', marginBottom: '4px', fontWeight: 800 }}>
+                    <label style={{ display: 'block', fontSize: '0.55rem', color: '#94A3B8', textTransform: 'uppercase', marginBottom: '4px', fontWeight: 800 }}>
                       Voz Realista Google AI Studio (Gemini)
                     </label>
                     <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
@@ -2621,17 +2698,17 @@ export default function App() {
                           width: '100%',
                           padding: '6px 26px 6px 8px',
                           fontSize: '0.68rem',
-                          backgroundColor: '#09090b',
-                          border: '1px solid rgba(131, 56, 236, 0.2)',
+                          backgroundColor: '#060C18',
+                          border: '1px solid rgba(37, 99, 235, 0.2)',
                           borderRadius: '4px',
                           color: '#fff',
                           outline: 'none'
                         }}
                       />
-                      <i className="fas fa-key" style={{ position: 'absolute', right: '8px', fontSize: '0.62rem', color: geminiApiKey ? '#8338ec' : 'rgba(255,255,255,0.25)' }}></i>
+                      <i className="fas fa-key" style={{ position: 'absolute', right: '8px', fontSize: '0.62rem', color: geminiApiKey ? '#2563EB' : 'rgba(255,255,255,0.25)' }}></i>
                     </div>
                     <span style={{ display: 'block', fontSize: '0.52rem', color: 'rgba(255,255,255,0.3)', marginTop: '4px', lineHeight: '1.3' }}>
-                      Deixe vazio para usar vozes gratuitas. Obtenha a chave gratuita em <a href="https://aistudio.google.com/" target="_blank" rel="noreferrer" style={{ color: '#8338ec', textDecoration: 'none' }}>ai.google.dev</a>.
+                      Deixe vazio para usar vozes gratuitas. Obtenha a chave gratuita em <a href="https://aistudio.google.com/" target="_blank" rel="noreferrer" style={{ color: '#2563EB', textDecoration: 'none' }}>ai.google.dev</a>.
                     </span>
                   </div>
 
@@ -2641,7 +2718,7 @@ export default function App() {
                     borderTop: '1px solid rgba(255,255,255,0.06)',
                     paddingTop: '10px'
                   }}>
-                    <label style={{ display: 'block', fontSize: '0.55rem', color: '#8b8e99', textTransform: 'uppercase', marginBottom: '4px', fontWeight: 800 }}>
+                    <label style={{ display: 'block', fontSize: '0.55rem', color: '#94A3B8', textTransform: 'uppercase', marginBottom: '4px', fontWeight: 800 }}>
                       Complemento de Treinamento (Manual)
                     </label>
                     <textarea 
@@ -2661,7 +2738,7 @@ export default function App() {
                         height: '70px',
                         padding: '6px',
                         fontSize: '0.68rem',
-                        backgroundColor: '#09090b',
+                        backgroundColor: '#060C18',
                         border: '1px solid rgba(255,255,255,0.08)',
                         borderRadius: '4px',
                         color: '#fff',
@@ -2681,8 +2758,8 @@ export default function App() {
                   <button
                     onClick={downloadWidget}
                     style={{
-                      backgroundColor: '#8338ec',
-                      backgroundImage: 'linear-gradient(135deg, #8338ec, #3a86ff)',
+                      backgroundColor: '#2563EB',
+                      backgroundImage: 'linear-gradient(135deg, #2563EB, #38BDF8)',
                       color: '#fff',
                       border: 'none',
                       padding: '8px 10px',
@@ -2694,7 +2771,7 @@ export default function App() {
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: '6px',
-                      boxShadow: '0 4px 10px rgba(131, 56, 236, 0.3)'
+                      boxShadow: '0 4px 10px rgba(37, 99, 235, 0.3)'
                     }}
                   >
                     <i className="fas fa-file-code"></i> Baixar Chat Flutuante
@@ -2751,7 +2828,7 @@ export default function App() {
                     width: '100%',
                     padding: '6px 8px 6px 26px',
                     fontSize: '0.7rem',
-                    backgroundColor: '#09090b',
+                    backgroundColor: '#060C18',
                     border: '1px solid rgba(255,255,255,0.08)',
                     borderRadius: '6px',
                     color: '#fff',
@@ -2764,7 +2841,7 @@ export default function App() {
               {/* Modules List */}
               <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '12px', paddingRight: '2px' }}>
                 <div>
-                  <span style={{ fontSize: '0.6rem', color: '#8b8e99', fontWeight: 900, textTransform: 'uppercase', display: 'block', marginBottom: '6px', letterSpacing: '0.04em' }}>
+                  <span style={{ fontSize: '0.6rem', color: '#94A3B8', fontWeight: 900, textTransform: 'uppercase', display: 'block', marginBottom: '6px', letterSpacing: '0.04em' }}>
                     Telas e Recursos
                   </span>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
@@ -2776,7 +2853,7 @@ export default function App() {
                           padding: '6px 8px',
                           backgroundColor: 'transparent',
                           border: 'none',
-                          color: '#b5b5b9',
+                          color: '#CBD5E1',
                           borderRadius: '6px',
                           fontSize: '0.72rem',
                           textAlign: 'left',
@@ -2788,7 +2865,7 @@ export default function App() {
                         }}
                         className="animate-hover"
                       >
-                        <i className="fas fa-desktop" style={{ fontSize: '0.6rem', color: '#8338ec', opacity: 0.7 }}></i>
+                        <i className="fas fa-desktop" style={{ fontSize: '0.6rem', color: '#2563EB', opacity: 0.7 }}></i>
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.nome}</span>
                       </button>
                     ))}
@@ -2797,7 +2874,7 @@ export default function App() {
 
                 {/* Guided Processes List */}
                 <div>
-                  <span style={{ fontSize: '0.6rem', color: '#8b8e99', fontWeight: 900, textTransform: 'uppercase', display: 'block', marginBottom: '6px', letterSpacing: '0.04em', marginTop: '10px' }}>
+                  <span style={{ fontSize: '0.6rem', color: '#94A3B8', fontWeight: 900, textTransform: 'uppercase', display: 'block', marginBottom: '6px', letterSpacing: '0.04em', marginTop: '10px' }}>
                     Processos de Trabalho
                   </span>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
@@ -2809,7 +2886,7 @@ export default function App() {
                           padding: '6px 8px',
                           backgroundColor: 'transparent',
                           border: 'none',
-                          color: '#b5b5b9',
+                          color: '#CBD5E1',
                           borderRadius: '6px',
                           fontSize: '0.72rem',
                           textAlign: 'left',
@@ -2821,7 +2898,7 @@ export default function App() {
                         }}
                         className="animate-hover"
                       >
-                        <i className="fas fa-route" style={{ fontSize: '0.6rem', color: '#3a86ff', opacity: 0.7 }}></i>
+                        <i className="fas fa-route" style={{ fontSize: '0.6rem', color: '#38BDF8', opacity: 0.7 }}></i>
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.nome}</span>
                       </button>
                     ))}
@@ -2834,7 +2911,7 @@ export default function App() {
             {/* Chatbot Window (right) */}
             <main style={{
               flex: 1,
-              backgroundColor: '#121217',
+              backgroundColor: '#101D33',
               border: '1px solid rgba(255,255,255,0.06)',
               borderRadius: '12px',
               display: 'flex',
@@ -2855,11 +2932,11 @@ export default function App() {
                   width: '30px',
                   height: '30px',
                   borderRadius: '50%',
-                  backgroundColor: 'rgba(131,56,236,0.15)',
+                  backgroundColor: 'rgba(37,99,235,0.15)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  border: '1px solid rgba(131,56,236,0.3)',
+                  border: '1px solid rgba(37,99,235,0.3)',
                   overflow: 'hidden',
                   flexShrink: 0
                 }}>
@@ -2873,7 +2950,7 @@ export default function App() {
                   <h4 style={{ fontSize: '0.78rem', color: '#fff', fontWeight: 800, margin: 0 }}>
                     {assistantName}
                   </h4>
-                  <span style={{ fontSize: '0.58rem', color: '#8b8e99', display: 'block' }}>
+                  <span style={{ fontSize: '0.58rem', color: '#94A3B8', display: 'block' }}>
                     Especialista em ERP ({assistantGender === 'masculino' ? 'Lucas' : 'Sofia'}) • pt-BR
                   </span>
                 </div>
@@ -2892,7 +2969,7 @@ export default function App() {
                     padding: '12px',
                     background: activeTab === 'chat' ? 'rgba(255,255,255,0.03)' : 'transparent',
                     border: 'none',
-                    borderBottom: activeTab === 'chat' ? '2px solid #8338ec' : '2px solid transparent',
+                    borderBottom: activeTab === 'chat' ? '2px solid #2563EB' : '2px solid transparent',
                     color: activeTab === 'chat' ? '#fff' : 'rgba(255,255,255,0.4)',
                     fontSize: '0.72rem',
                     fontWeight: 800,
@@ -2904,7 +2981,7 @@ export default function App() {
                     transition: 'all 0.2s ease'
                   }}
                 >
-                  <i className="fas fa-comments" style={{ color: activeTab === 'chat' ? '#8338ec' : 'inherit' }}></i>
+                  <i className="fas fa-comments" style={{ color: activeTab === 'chat' ? '#2563EB' : 'inherit' }}></i>
                   Chat Guia
                 </button>
                 <button
@@ -2919,7 +2996,7 @@ export default function App() {
                     padding: '12px',
                     background: activeTab === 'podcast' ? 'rgba(255,255,255,0.03)' : 'transparent',
                     border: 'none',
-                    borderBottom: activeTab === 'podcast' ? '2px solid #8338ec' : '2px solid transparent',
+                    borderBottom: activeTab === 'podcast' ? '2px solid #2563EB' : '2px solid transparent',
                     color: activeTab === 'podcast' ? '#fff' : 'rgba(255,255,255,0.4)',
                     fontSize: '0.72rem',
                     fontWeight: 800,
@@ -2931,7 +3008,7 @@ export default function App() {
                     transition: 'all 0.2s ease'
                   }}
                 >
-                  <i className="fas fa-microphone" style={{ color: activeTab === 'podcast' ? '#8338ec' : 'inherit' }}></i>
+                  <i className="fas fa-microphone" style={{ color: activeTab === 'podcast' ? '#2563EB' : 'inherit' }}></i>
                   Diálogo Falado
                 </button>
                 <button
@@ -2946,7 +3023,7 @@ export default function App() {
                     padding: '12px',
                     background: activeTab === 'training' ? 'rgba(255,255,255,0.03)' : 'transparent',
                     border: 'none',
-                    borderBottom: activeTab === 'training' ? '2px solid #8338ec' : '2px solid transparent',
+                    borderBottom: activeTab === 'training' ? '2px solid #2563EB' : '2px solid transparent',
                     color: activeTab === 'training' ? '#fff' : 'rgba(255,255,255,0.4)',
                     fontSize: '0.72rem',
                     fontWeight: 800,
@@ -2958,8 +3035,52 @@ export default function App() {
                     transition: 'all 0.2s ease'
                   }}
                 >
-                  <i className="fas fa-graduation-cap" style={{ color: activeTab === 'training' ? '#8338ec' : 'inherit' }}></i>
+                  <i className="fas fa-graduation-cap" style={{ color: activeTab === 'training' ? '#2563EB' : 'inherit' }}></i>
                   Suíte de Treinamento
+                </button>
+                <button
+                  onClick={() => setActiveTab('tutorials')}
+                  style={{
+                    flex: 1,
+                    padding: '12px',
+                    background: activeTab === 'tutorials' ? 'rgba(255,255,255,0.03)' : 'transparent',
+                    border: 'none',
+                    borderBottom: activeTab === 'tutorials' ? '2px solid #2563EB' : '2px solid transparent',
+                    color: activeTab === 'tutorials' ? '#fff' : 'rgba(255,255,255,0.4)',
+                    fontSize: '0.72rem',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    transition: 'all 0.2s ease'
+                  }}
+                >
+                  <i className="fas fa-video" style={{ color: activeTab === 'tutorials' ? '#2563EB' : 'inherit' }}></i>
+                  Tutoriais em Vídeo
+                </button>
+                <button
+                  onClick={() => setActiveTab('editor')}
+                  style={{
+                    flex: 1,
+                    padding: '12px',
+                    background: activeTab === 'editor' ? 'rgba(255,255,255,0.03)' : 'transparent',
+                    border: 'none',
+                    borderBottom: activeTab === 'editor' ? '2px solid #2563EB' : '2px solid transparent',
+                    color: activeTab === 'editor' ? '#fff' : 'rgba(255,255,255,0.4)',
+                    fontSize: '0.72rem',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    transition: 'all 0.2s ease'
+                  }}
+                >
+                  <i className="fas fa-pen-to-square" style={{ color: activeTab === 'editor' ? '#2563EB' : 'inherit' }}></i>
+                  Editor e Backup
                 </button>
               </div>
 
@@ -3001,7 +3122,7 @@ export default function App() {
                         }}
                         disabled={dialogueScript.length === 0 || isDialogueGenerating}
                         style={{
-                          backgroundColor: isDialoguePlaying ? '#ef4444' : '#8338ec',
+                          backgroundColor: isDialoguePlaying ? '#ef4444' : '#2563EB',
                           color: '#fff',
                           border: 'none',
                           width: '32px',
@@ -3012,7 +3133,7 @@ export default function App() {
                           alignItems: 'center',
                           justifyContent: 'center',
                           fontSize: '0.8rem',
-                          boxShadow: '0 4px 10px rgba(131,56,236,0.3)',
+                          boxShadow: '0 4px 10px rgba(37,99,235,0.3)',
                           transition: 'all 0.15s ease'
                         }}
                         className="animate-hover"
@@ -3052,7 +3173,7 @@ export default function App() {
                       </button>
 
                       {/* Controle de Velocidade */}
-                      <div style={{ display: 'flex', gap: '2px', backgroundColor: '#09090b', padding: '2px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.06)' }}>
+                      <div style={{ display: 'flex', gap: '2px', backgroundColor: '#060C18', padding: '2px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.06)' }}>
                         {[1, 1.25, 1.5].map(rate => (
                           <button
                             key={rate}
@@ -3066,9 +3187,9 @@ export default function App() {
                               }
                             }}
                             style={{
-                              background: speechRate === rate ? 'rgba(131, 56, 236, 0.2)' : 'none',
+                              background: speechRate === rate ? 'rgba(37, 99, 235, 0.2)' : 'none',
                               border: 'none',
-                              color: speechRate === rate ? '#a16cff' : '#8b8e99',
+                              color: speechRate === rate ? '#38BDF8' : '#94A3B8',
                               fontSize: '0.58rem',
                               fontWeight: 800,
                               padding: '3px 8px',
@@ -3085,10 +3206,10 @@ export default function App() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       {isDialoguePlaying && (
                         <div style={{ display: 'flex', gap: '2px', alignItems: 'flex-end', height: '10px' }}>
-                          <div className="audio-wave-bar" style={{ width: '2px', height: '3px', backgroundColor: '#8338ec', borderRadius: '1px', animation: 'waveBounce 0.8s ease infinite alternate' }}></div>
-                          <div className="audio-wave-bar" style={{ width: '2px', height: '8px', backgroundColor: '#8338ec', borderRadius: '1px', animation: 'waveBounce 0.8s ease infinite alternate', animationDelay: '0.15s' }}></div>
-                          <div className="audio-wave-bar" style={{ width: '2px', height: '5px', backgroundColor: '#8338ec', borderRadius: '1px', animation: 'waveBounce 0.8s ease infinite alternate', animationDelay: '0.3s' }}></div>
-                          <div className="audio-wave-bar" style={{ width: '2px', height: '10px', backgroundColor: '#8338ec', borderRadius: '1px', animation: 'waveBounce 0.8s ease infinite alternate', animationDelay: '0.45s' }}></div>
+                          <div className="audio-wave-bar" style={{ width: '2px', height: '3px', backgroundColor: '#2563EB', borderRadius: '1px', animation: 'waveBounce 0.8s ease infinite alternate' }}></div>
+                          <div className="audio-wave-bar" style={{ width: '2px', height: '8px', backgroundColor: '#2563EB', borderRadius: '1px', animation: 'waveBounce 0.8s ease infinite alternate', animationDelay: '0.15s' }}></div>
+                          <div className="audio-wave-bar" style={{ width: '2px', height: '5px', backgroundColor: '#2563EB', borderRadius: '1px', animation: 'waveBounce 0.8s ease infinite alternate', animationDelay: '0.3s' }}></div>
+                          <div className="audio-wave-bar" style={{ width: '2px', height: '10px', backgroundColor: '#2563EB', borderRadius: '1px', animation: 'waveBounce 0.8s ease infinite alternate', animationDelay: '0.45s' }}></div>
                         </div>
                       )}
                       <span style={{
@@ -3111,7 +3232,7 @@ export default function App() {
                     flex: 1,
                     padding: '24px',
                     overflowY: 'auto',
-                    backgroundColor: '#09090b',
+                    backgroundColor: '#060C18',
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: dialogueScript.length === 0 ? 'center' : 'flex-start',
@@ -3137,7 +3258,7 @@ export default function App() {
                             onClick={() => handleGenerateDialogue(selectedTopic.name, selectedTopic.type)}
                             disabled={isDialogueGenerating}
                             style={{
-                              backgroundColor: '#8338ec',
+                              backgroundColor: '#2563EB',
                               color: '#fff',
                               border: 'none',
                               padding: '8px 16px',
@@ -3148,7 +3269,7 @@ export default function App() {
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '6px',
-                              boxShadow: '0 4px 10px rgba(131,56,236,0.3)'
+                              boxShadow: '0 4px 10px rgba(37,99,235,0.3)'
                             }}
                             className="animate-hover"
                           >
@@ -3192,7 +3313,7 @@ export default function App() {
                               border: '1px solid rgba(255,255,255,0.1)',
                               borderRadius: '4px',
                               padding: '4px 8px',
-                              color: '#8b8e99',
+                              color: '#94A3B8',
                               fontSize: '0.62rem',
                               cursor: 'pointer',
                               fontWeight: 700,
@@ -3223,10 +3344,10 @@ export default function App() {
                                 width: '36px',
                                 height: '36px',
                                 borderRadius: '50%',
-                                border: isActive ? '2px solid #8338ec' : '1px solid rgba(255,255,255,0.08)',
+                                border: isActive ? '2px solid #2563EB' : '1px solid rgba(255,255,255,0.08)',
                                 overflow: 'hidden',
                                 flexShrink: 0,
-                                boxShadow: isActive ? '0 0 10px rgba(131,56,236,0.3)' : 'none'
+                                boxShadow: isActive ? '0 0 10px rgba(37,99,235,0.3)' : 'none'
                               }}>
                                 <img
                                   src={isLucas ? '/male_avatar.png' : '/female_avatar.png'}
@@ -3239,21 +3360,21 @@ export default function App() {
                                 onClick={() => playDialogueLine(idx)}
                                 style={{
                                   flex: 1,
-                                  backgroundColor: isActive ? 'rgba(131, 56, 236, 0.08)' : 'rgba(255,255,255,0.02)',
-                                  border: isActive ? '1px solid #8338ec' : '1px solid rgba(255,255,255,0.05)',
+                                  backgroundColor: isActive ? 'rgba(37, 99, 235, 0.08)' : 'rgba(255,255,255,0.02)',
+                                  border: isActive ? '1px solid #2563EB' : '1px solid rgba(255,255,255,0.05)',
                                   borderRadius: '12px',
                                   padding: '12px 14px',
                                   position: 'relative',
                                   cursor: 'pointer',
                                   transition: 'all 0.2s ease',
-                                  boxShadow: isActive ? '0 4px 15px rgba(131,56,236,0.1)' : 'none'
+                                  boxShadow: isActive ? '0 4px 15px rgba(37,99,235,0.1)' : 'none'
                                 }}
                               >
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                                  <strong style={{ fontSize: '0.68rem', color: isLucas ? '#3a86ff' : '#ec4899' }}>
+                                  <strong style={{ fontSize: '0.68rem', color: isLucas ? '#38BDF8' : '#ec4899' }}>
                                     {line.character}
                                   </strong>
-                                  <i className="fas fa-volume-up" style={{ fontSize: '0.65rem', color: isActive ? '#8338ec' : 'rgba(255,255,255,0.2)', opacity: isActive ? 1 : 0.4 }}></i>
+                                  <i className="fas fa-volume-up" style={{ fontSize: '0.65rem', color: isActive ? '#2563EB' : 'rgba(255,255,255,0.2)', opacity: isActive ? 1 : 0.4 }}></i>
                                 </div>
                                 <p style={{ fontSize: '0.72rem', color: '#d1d5db', lineHeight: '1.5', margin: 0 }}>
                                   {line.text}
@@ -3294,9 +3415,9 @@ export default function App() {
                         key={tab.id}
                         onClick={() => setTrainingSubTab(tab.id as any)}
                         style={{
-                          backgroundColor: trainingSubTab === tab.id ? 'rgba(131,56,236,0.15)' : 'transparent',
+                          backgroundColor: trainingSubTab === tab.id ? 'rgba(37,99,235,0.15)' : 'transparent',
                           border: 'none',
-                          borderBottom: trainingSubTab === tab.id ? '2px solid #8338ec' : '2px solid transparent',
+                          borderBottom: trainingSubTab === tab.id ? '2px solid #2563EB' : '2px solid transparent',
                           color: trainingSubTab === tab.id ? '#fff' : 'rgba(255,255,255,0.4)',
                           padding: '6px 12px',
                           borderRadius: '4px 4px 0 0',
@@ -3309,7 +3430,7 @@ export default function App() {
                           transition: 'all 0.15s ease'
                         }}
                       >
-                        <i className={tab.icon} style={{ color: trainingSubTab === tab.id ? '#8338ec' : 'inherit', fontSize: '0.62rem' }}></i>
+                        <i className={tab.icon} style={{ color: trainingSubTab === tab.id ? '#2563EB' : 'inherit', fontSize: '0.62rem' }}></i>
                         {tab.label}
                       </button>
                     ))}
@@ -3320,7 +3441,7 @@ export default function App() {
                     flex: 1,
                     padding: '20px',
                     overflowY: 'auto',
-                    backgroundColor: '#09090b',
+                    backgroundColor: '#060C18',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '16px'
@@ -3352,7 +3473,7 @@ export default function App() {
                             <div style={{
                               width: `${((activeSlideIdx + 1) / trainingSlides.length) * 100}%`,
                               height: '100%',
-                              backgroundColor: '#8338ec',
+                              backgroundColor: '#2563EB',
                               transition: 'width 0.3s ease'
                             }}></div>
                           </div>
@@ -3362,12 +3483,12 @@ export default function App() {
                               width: '36px',
                               height: '36px',
                               borderRadius: '8px',
-                              backgroundColor: 'rgba(131,56,236,0.15)',
-                              border: '1px solid rgba(131,56,236,0.3)',
+                              backgroundColor: 'rgba(37,99,235,0.15)',
+                              border: '1px solid rgba(37,99,235,0.3)',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              color: '#a16cff',
+                              color: '#38BDF8',
                               fontSize: '1rem'
                             }}>
                               <i className={trainingSlides[activeSlideIdx].icon}></i>
@@ -3383,7 +3504,7 @@ export default function App() {
 
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '10px' }}>
                             {trainingSlides[activeSlideIdx].points.map((pt: string, idx: number) => (
-                              <div key={idx} style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', fontSize: '0.7rem', color: '#8b8e99' }}>
+                              <div key={idx} style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', fontSize: '0.7rem', color: '#94A3B8' }}>
                                 <i className="fas fa-check-circle" style={{ color: '#10b981', marginTop: '3px', fontSize: '0.62rem' }}></i>
                                 <span style={{ lineHeight: '1.4' }}>{pt}</span>
                               </div>
@@ -3413,7 +3534,7 @@ export default function App() {
                             <i className="fas fa-arrow-left"></i> Anterior
                           </button>
 
-                          <span style={{ fontSize: '0.65rem', color: '#8b8e99', fontWeight: 800 }}>
+                          <span style={{ fontSize: '0.65rem', color: '#94A3B8', fontWeight: 800 }}>
                             Slide {activeSlideIdx + 1} de {trainingSlides.length}
                           </span>
 
@@ -3421,7 +3542,7 @@ export default function App() {
                             onClick={() => setActiveSlideIdx(prev => Math.min(trainingSlides.length - 1, prev + 1))}
                             disabled={activeSlideIdx === trainingSlides.length - 1}
                             style={{
-                              backgroundColor: '#8338ec',
+                              backgroundColor: '#2563EB',
                               border: 'none',
                               borderRadius: '6px',
                               padding: '8px 16px',
@@ -3432,7 +3553,7 @@ export default function App() {
                               display: 'flex',
                               alignItems: 'center',
                               gap: '6px',
-                              boxShadow: '0 4px 10px rgba(131,56,236,0.3)'
+                              boxShadow: '0 4px 10px rgba(37,99,235,0.3)'
                             }}
                           >
                             Próximo <i className="fas fa-arrow-right"></i>
@@ -3446,7 +3567,7 @@ export default function App() {
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', animation: 'fadeIn 0.25s ease' }}>
                         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.01)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.04)' }}>
                           <div style={{ flex: 1 }}>
-                            <label style={{ display: 'block', fontSize: '0.55rem', color: '#8b8e99', textTransform: 'uppercase', marginBottom: '4px', fontWeight: 800 }}>Selecione o módulo para teste</label>
+                            <label style={{ display: 'block', fontSize: '0.55rem', color: '#94A3B8', textTransform: 'uppercase', marginBottom: '4px', fontWeight: 800 }}>Selecione o módulo para teste</label>
                             <select
                               value={activeQuizModule}
                               onChange={(e) => handleGenerateQuiz(e.target.value)}
@@ -3454,7 +3575,7 @@ export default function App() {
                                 width: '100%',
                                 padding: '8px',
                                 fontSize: '0.72rem',
-                                backgroundColor: '#09090b',
+                                backgroundColor: '#060C18',
                                 border: '1px solid rgba(255,255,255,0.08)',
                                 borderRadius: '6px',
                                 color: '#fff',
@@ -3495,7 +3616,7 @@ export default function App() {
 
                         {isQuizGenerating && (
                           <div style={{ textAlign: 'center', padding: '40px 0' }}>
-                            <i className="fas fa-spinner fa-spin" style={{ fontSize: '1.5rem', color: '#8338ec', marginBottom: '12px' }}></i>
+                            <i className="fas fa-spinner fa-spin" style={{ fontSize: '1.5rem', color: '#2563EB', marginBottom: '12px' }}></i>
                             <p style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.4)' }}>
                               {geminiApiKey ? "Elaborando perguntas personalizadas com a API do Gemini..." : "Gerando questionário offline a partir da base do sistema..."}
                             </p>
@@ -3533,7 +3654,7 @@ export default function App() {
                                       
                                       let borderStyle = '1px solid rgba(255,255,255,0.08)';
                                       let bgStyle = 'transparent';
-                                      let colorStyle = '#b5b5b9';
+                                      let colorStyle = '#CBD5E1';
 
                                       if (showCorrection) {
                                         if (isThisCorrectOption) {
@@ -3546,9 +3667,9 @@ export default function App() {
                                           colorStyle = '#ef4444';
                                         }
                                       } else if (isSelected) {
-                                        borderStyle = '1px solid #8338ec';
-                                        bgStyle = 'rgba(131,56,236,0.08)';
-                                        colorStyle = '#a16cff';
+                                        borderStyle = '1px solid #2563EB';
+                                        bgStyle = 'rgba(37,99,235,0.08)';
+                                        colorStyle = '#38BDF8';
                                       }
 
                                       return (
@@ -3611,7 +3732,7 @@ export default function App() {
                                   setQuizCompleted(true);
                                 }}
                                 style={{
-                                  backgroundColor: '#8338ec',
+                                  backgroundColor: '#2563EB',
                                   color: '#fff',
                                   border: 'none',
                                   padding: '10px',
@@ -3620,7 +3741,7 @@ export default function App() {
                                   fontWeight: 800,
                                   cursor: 'pointer',
                                   textAlign: 'center',
-                                  boxShadow: '0 4px 10px rgba(131,56,236,0.3)'
+                                  boxShadow: '0 4px 10px rgba(37,99,235,0.3)'
                                 }}
                               >
                                 Finalizar Questionário e Ver Nota
@@ -3629,8 +3750,8 @@ export default function App() {
 
                             {quizCompleted && (
                               <div style={{
-                                backgroundColor: 'rgba(131,56,236,0.1)',
-                                border: '1px solid rgba(131,56,236,0.2)',
+                                backgroundColor: 'rgba(37,99,235,0.1)',
+                                border: '1px solid rgba(37,99,235,0.2)',
                                 borderRadius: '8px',
                                 padding: '16px',
                                 textAlign: 'center',
@@ -3642,7 +3763,7 @@ export default function App() {
                                 <strong style={{ fontSize: '1.25rem', color: '#fff' }}>
                                   Nota Final: {quizScore} / {quizQuestions.length}
                                 </strong>
-                                <p style={{ fontSize: '0.7rem', color: '#b5b5b9', margin: 0 }}>
+                                <p style={{ fontSize: '0.7rem', color: '#CBD5E1', margin: 0 }}>
                                   {quizScore === quizQuestions.length 
                                     ? "🏆 Excelente! Você dominou completamente este módulo!"
                                     : "👍 Bom esforço! Revise as explicações e tente novamente."
@@ -3687,7 +3808,7 @@ export default function App() {
                           <button
                             onClick={() => window.print()}
                             style={{
-                              backgroundColor: '#3a86ff',
+                              backgroundColor: '#38BDF8',
                               color: '#fff',
                               border: 'none',
                               padding: '6px 12px',
@@ -3711,7 +3832,7 @@ export default function App() {
                               <strong style={{ fontSize: '0.7rem', color: '#ef4444', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
                                 <i className="fas fa-exclamation-triangle"></i> Evite Erros Críticos
                               </strong>
-                              <ul style={{ fontSize: '0.68rem', color: '#b5b5b9', paddingLeft: '16px', lineHeight: '1.5' }}>
+                              <ul style={{ fontSize: '0.68rem', color: '#CBD5E1', paddingLeft: '16px', lineHeight: '1.5' }}>
                                 <li style={{ marginBottom: '6px' }}><strong>Dados Incompletos:</strong> Nunca salve cadastros se os campos com marcação vermelha estiverem vazios.</li>
                                 <li style={{ marginBottom: '6px' }}><strong>NCM Fiscais:</strong> Erros na classificação tributária impedem o faturamento imediato.</li>
                                 <li style={{ marginBottom: '6px' }}><strong>Registros Faturados:</strong> Alterar vendas já enviadas gera divergências financeiras severas.</li>
@@ -3722,7 +3843,7 @@ export default function App() {
                               <strong style={{ fontSize: '0.7rem', color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
                                 <i className="fas fa-keyboard"></i> Atalhos e Comandos Úteis
                               </strong>
-                              <ul style={{ fontSize: '0.68rem', color: '#b5b5b9', paddingLeft: '16px', lineHeight: '1.5' }}>
+                              <ul style={{ fontSize: '0.68rem', color: '#CBD5E1', paddingLeft: '16px', lineHeight: '1.5' }}>
                                 <li style={{ marginBottom: '6px' }}><strong>Salvar Registro:</strong> Atalho padrão do sistema `Salvar Lançamento`.</li>
                                 <li style={{ marginBottom: '6px' }}><strong>Novo Lançamento:</strong> Abre a ficha em branco para novos cadastros.</li>
                                 <li style={{ marginBottom: '6px' }}><strong>Pergunte ao Chat:</strong> Use termos como *"como cadastrar cliente"* no chat para instruções passo a passo.</li>
@@ -3736,7 +3857,7 @@ export default function App() {
                               <strong style={{ fontSize: '0.7rem', color: '#10b981', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
                                 <i className="fas fa-check-circle"></i> Manual de Boas Práticas
                               </strong>
-                              <ol style={{ fontSize: '0.68rem', color: '#b5b5b9', paddingLeft: '16px', lineHeight: '1.6' }}>
+                              <ol style={{ fontSize: '0.68rem', color: '#CBD5E1', paddingLeft: '16px', lineHeight: '1.6' }}>
                                 <li style={{ marginBottom: '8px' }}><strong>Conferência Diária:</strong> Realize auditorias em seus lotes antes de fazer transmissões ou fechamento do caixa.</li>
                                 <li style={{ marginBottom: '8px' }}><strong>Filtros Estritos:</strong> Reduza o intervalo de buscas por data para carregar telas de forma mais rápida e evitar travamentos.</li>
                                 <li style={{ marginBottom: '8px' }}><strong>Histórico de Ações:</strong> Utilize o botão de histórico para auditar alterações nos registros da plataforma.</li>
@@ -3752,14 +3873,62 @@ export default function App() {
                 </div>
               )}
 
+              {activeTab === 'tutorials' && (
+                /* Aba de Tutoriais: Automático (pipeline completo) ou Manual */
+                <div style={{ flex: 1, overflowY: 'auto' }}>
+                  <div style={{ display: 'flex', gap: '10px', padding: '16px 18px 0' }}>
+                    <button onClick={() => setTutorialMode('auto')} style={{
+                      background: tutorialMode === 'auto' ? 'linear-gradient(135deg,#2563EB,#38BDF8)' : 'rgba(255,255,255,0.05)',
+                      border: '1px solid rgba(255,255,255,0.14)', color: '#fff', borderRadius: '8px',
+                      padding: '10px 16px', fontSize: '0.78rem', fontWeight: 800, cursor: 'pointer'
+                    }}>
+                      <i className="fas fa-robot" style={{ marginRight: 8 }} />Automático (faz tudo sozinho)
+                    </button>
+                    <button onClick={() => setTutorialMode('manual')} style={{
+                      background: tutorialMode === 'manual' ? 'linear-gradient(135deg,#2563EB,#38BDF8)' : 'rgba(255,255,255,0.05)',
+                      border: '1px solid rgba(255,255,255,0.14)', color: '#fff', borderRadius: '8px',
+                      padding: '10px 16px', fontSize: '0.78rem', fontWeight: 800, cursor: 'pointer'
+                    }}>
+                      <i className="fas fa-video" style={{ marginRight: 8 }} />Manual (eu gravo a tela)
+                    </button>
+                  </div>
+                  {tutorialMode === 'auto' ? (
+                    <AutoTutorial defaultUrl={scannedUrl} onImportGuide={(item) => handleImportAssistants([item])} />
+                  ) : (
+                    <TutorialRecorder
+                      systemName={generatedJson?.sistema || 'Sistema'}
+                      tutoriais={generatedJson?.tutoriais || []}
+                      onSaveTutorial={handleSaveTutorial}
+                      onDeleteTutorial={handleDeleteTutorial}
+                    />
+                  )}
+                </div>
+              )}
+
+              {activeTab === 'editor' && (
+                /* Aba do Editor da Base + Backup */
+                <div style={{ flex: 1, overflowY: 'auto' }}>
+                  <KnowledgeEditor
+                    generatedJson={generatedJson}
+                    assistantKey={scannedUrl}
+                    onChange={handleGeneratedJsonChange}
+                  />
+                  <BackupPanel
+                    activeAssistant={activeAssistantItem}
+                    savedAssistants={savedAssistants}
+                    onImport={handleImportAssistants}
+                  />
+                </div>
+              )}
+
               {activeTab === 'chat' && (
                 /* Aba de Chat original */
                 <>
                   {/* Glowing TTS Audio Control Bar */}
                   {isSpeaking && (
                     <div style={{
-                      backgroundColor: 'rgba(131, 56, 236, 0.1)',
-                      borderBottom: '1px solid rgba(131, 56, 236, 0.2)',
+                      backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                      borderBottom: '1px solid rgba(37, 99, 235, 0.2)',
                       padding: '10px 20px',
                       display: 'flex',
                       alignItems: 'center',
@@ -3771,12 +3940,12 @@ export default function App() {
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         {/* Audio wave effect */}
                         <div style={{ display: 'flex', gap: '2px', alignItems: 'flex-end', height: '12px' }}>
-                          <div className="audio-wave-bar" style={{ width: '2px', height: '4px', backgroundColor: '#8338ec', borderRadius: '1px', animation: 'waveBounce 0.8s ease infinite alternate' }}></div>
-                          <div className="audio-wave-bar" style={{ width: '2px', height: '10px', backgroundColor: '#8338ec', borderRadius: '1px', animation: 'waveBounce 0.8s ease infinite alternate', animationDelay: '0.15s' }}></div>
-                          <div className="audio-wave-bar" style={{ width: '2px', height: '6px', backgroundColor: '#8338ec', borderRadius: '1px', animation: 'waveBounce 0.8s ease infinite alternate', animationDelay: '0.3s' }}></div>
-                          <div className="audio-wave-bar" style={{ width: '2px', height: '12px', backgroundColor: '#8338ec', borderRadius: '1px', animation: 'waveBounce 0.8s ease infinite alternate', animationDelay: '0.45s' }}></div>
+                          <div className="audio-wave-bar" style={{ width: '2px', height: '4px', backgroundColor: '#2563EB', borderRadius: '1px', animation: 'waveBounce 0.8s ease infinite alternate' }}></div>
+                          <div className="audio-wave-bar" style={{ width: '2px', height: '10px', backgroundColor: '#2563EB', borderRadius: '1px', animation: 'waveBounce 0.8s ease infinite alternate', animationDelay: '0.15s' }}></div>
+                          <div className="audio-wave-bar" style={{ width: '2px', height: '6px', backgroundColor: '#2563EB', borderRadius: '1px', animation: 'waveBounce 0.8s ease infinite alternate', animationDelay: '0.3s' }}></div>
+                          <div className="audio-wave-bar" style={{ width: '2px', height: '12px', backgroundColor: '#2563EB', borderRadius: '1px', animation: 'waveBounce 0.8s ease infinite alternate', animationDelay: '0.45s' }}></div>
                         </div>
-                        <span style={{ fontSize: '0.65rem', color: '#a16cff', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.65rem', color: '#38BDF8', fontWeight: 700 }}>
                           Narrando tutorial por voz...
                         </span>
                       </div>
@@ -3792,9 +3961,9 @@ export default function App() {
                                 startSpeaking(speakingText);
                               }}
                               style={{
-                                background: speechRate === rate ? 'rgba(131, 56, 236, 0.2)' : 'none',
+                                background: speechRate === rate ? 'rgba(37, 99, 235, 0.2)' : 'none',
                                 border: 'none',
-                                color: speechRate === rate ? '#a16cff' : '#8b8e99',
+                                color: speechRate === rate ? '#38BDF8' : '#94A3B8',
                                 fontSize: '0.55rem',
                                 fontWeight: 800,
                                 padding: '2px 6px',
@@ -3852,7 +4021,7 @@ export default function App() {
                           }}
                         >
                           <div style={{
-                            backgroundColor: isUser ? '#8338ec' : '#1b1b22',
+                            backgroundColor: isUser ? '#2563EB' : '#15263F',
                             color: isUser ? '#fff' : '#e5e7eb',
                             padding: '12px 16px',
                             borderRadius: '12px',
@@ -3862,7 +4031,7 @@ export default function App() {
                             lineHeight: '1.6',
                             whiteSpace: 'pre-line',
                             border: isUser ? 'none' : '1px solid rgba(255,255,255,0.02)',
-                            boxShadow: isUser ? '0 4px 12px rgba(131, 56, 236, 0.2)' : 'none'
+                            boxShadow: isUser ? '0 4px 12px rgba(37, 99, 235, 0.2)' : 'none'
                           }}>
                             {msg.text}
                           </div>
@@ -3876,7 +4045,7 @@ export default function App() {
                                 top: '8px',
                                 background: 'none',
                                 border: 'none',
-                                color: '#8b8e99',
+                                color: '#94A3B8',
                                 cursor: 'pointer',
                                 fontSize: '0.75rem',
                                 opacity: 0.5,
@@ -3960,7 +4129,7 @@ export default function App() {
                       onChange={(e) => setChatInput(e.target.value)}
                       style={{
                         flex: 1,
-                        backgroundColor: '#09090b',
+                        backgroundColor: '#060C18',
                         border: '1px solid rgba(255,255,255,0.08)',
                         borderRadius: '8px',
                         padding: '10px 14px',
@@ -3972,7 +4141,7 @@ export default function App() {
                     <button
                       type="submit"
                       style={{
-                        backgroundColor: '#8338ec',
+                        backgroundColor: '#2563EB',
                         border: 'none',
                         color: '#fff',
                         width: '38px',
@@ -3982,7 +4151,7 @@ export default function App() {
                         alignItems: 'center',
                         justifyContent: 'center',
                         cursor: 'pointer',
-                        boxShadow: '0 4px 10px rgba(131, 56, 236, 0.3)'
+                        boxShadow: '0 4px 10px rgba(37, 99, 235, 0.3)'
                       }}
                     >
                       <i className="fas fa-paper-plane" style={{ fontSize: '0.8rem' }}></i>

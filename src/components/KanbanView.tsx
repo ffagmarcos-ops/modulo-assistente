@@ -28,18 +28,18 @@ export const KanbanView: React.FC<KanbanViewProps> = ({
   const getClientColor = (client: string) => {
     switch (client) {
       case 'Burger Delight': return 'rgba(239, 68, 68, 0.15)';
-      case 'Hype Fashion': return 'rgba(131, 56, 236, 0.15)';
+      case 'Hype Fashion': return 'rgba(37, 99, 235, 0.15)';
       case 'Clinica Vitta': return 'rgba(16, 185, 129, 0.15)';
-      default: return 'rgba(58, 134, 255, 0.15)';
+      default: return 'rgba(56, 189, 248, 0.15)';
     }
   };
 
   const getClientTextColor = (client: string) => {
     switch (client) {
       case 'Burger Delight': return '#ef4444';
-      case 'Hype Fashion': return '#8338ec';
+      case 'Hype Fashion': return '#2563EB';
       case 'Clinica Vitta': return '#10b981';
-      default: return '#3a86ff';
+      default: return '#38BDF8';
     }
   };
 
@@ -51,7 +51,7 @@ export const KanbanView: React.FC<KanbanViewProps> = ({
           position: 'fixed',
           top: '20px',
           right: '20px',
-          backgroundColor: '#1b1b22',
+          backgroundColor: '#15263F',
           border: '1px solid var(--color-success)',
           padding: '12px 20px',
           borderRadius: '8px',

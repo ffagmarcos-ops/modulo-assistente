@@ -103,8 +103,8 @@ export const ScannerConsole: React.FC<ScannerConsoleProps> = ({
       flex: 1,
       display: 'flex',
       flexDirection: 'column',
-      backgroundColor: '#0a0a0c',
-      border: '1px solid rgba(131,56,236,0.25)',
+      backgroundColor: '#060C18',
+      border: '1px solid rgba(37,99,235,0.25)',
       borderRadius: '10px',
       padding: '16px',
       fontFamily: 'monospace',
@@ -117,7 +117,7 @@ export const ScannerConsole: React.FC<ScannerConsoleProps> = ({
           <span style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: '#f59e0b' }}></span>
           <span style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: '#10b981' }}></span>
         </div>
-        <span style={{ fontSize: '0.62rem', color: '#8338ec', fontWeight: 800 }}>IA SCANNER TERMINAL v1.0.4</span>
+        <span style={{ fontSize: '0.62rem', color: '#2563EB', fontWeight: 800 }}>IA SCANNER TERMINAL v1.0.4</span>
       </div>
 
       {/* Console logs output */}
@@ -135,9 +135,9 @@ export const ScannerConsole: React.FC<ScannerConsoleProps> = ({
       }}>
         {logs.map((log, idx) => {
           let color = '#10b981'; // Default green
-          if (log.startsWith('[SYSTEM]')) color = '#3a86ff'; // Blue
+          if (log.startsWith('[SYSTEM]')) color = '#38BDF8'; // Blue
           if (log.startsWith('[HTTP]')) color = '#9ca3af'; // Gray
-          if (log.startsWith('[IA Core]')) color = '#8338ec'; // Purple
+          if (log.startsWith('[IA Core]')) color = '#2563EB'; // Purple
           if (log.startsWith('[SUCCESS]')) color = '#10b981'; // Bright green
 
           return (
@@ -151,12 +151,12 @@ export const ScannerConsole: React.FC<ScannerConsoleProps> = ({
 
       {/* Progress Bar */}
       <div style={{ marginTop: '16px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', color: '#b5b5b9', marginBottom: '4px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', color: '#CBD5E1', marginBottom: '4px' }}>
           <span>Progresso de Mapeamento</span>
           <span>{progress}%</span>
         </div>
         <div style={{ height: '6px', width: '100%', backgroundColor: 'rgba(255,255,255,0.04)', borderRadius: '3px', overflow: 'hidden' }}>
-          <div style={{ height: '100%', width: `${progress}%`, backgroundColor: '#8338ec', borderRadius: '3px', boxShadow: '0 0 10px rgba(131,56,236,0.5)', transition: 'width 0.2s ease' }}></div>
+          <div style={{ height: '100%', width: `${progress}%`, backgroundColor: '#2563EB', borderRadius: '3px', boxShadow: '0 0 10px rgba(37,99,235,0.5)', transition: 'width 0.2s ease' }}></div>
         </div>
       </div>
     </div>

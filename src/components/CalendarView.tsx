@@ -27,9 +27,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const getClientColor = (client: string) => {
     switch (client) {
       case 'Burger Delight': return '#ef4444';
-      case 'Hype Fashion': return '#8338ec';
+      case 'Hype Fashion': return '#2563EB';
       case 'Clinica Vitta': return '#10b981';
-      default: return '#3a86ff';
+      default: return '#38BDF8';
     }
   };
 
@@ -73,7 +73,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
           position: 'fixed',
           top: '20px',
           right: '20px',
-          backgroundColor: '#1b1b22',
+          backgroundColor: '#15263F',
           border: '1px solid var(--color-primary)',
           padding: '12px 20px',
           borderRadius: '8px',

@@ -206,7 +206,7 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
     right: 0,
     bottom: 0,
     width: '450px',
-    backgroundColor: '#111115',
+    backgroundColor: '#101D33',
     borderLeft: '1px solid rgba(255, 255, 255, 0.08)',
     boxShadow: '-10px 0 40px rgba(0, 0, 0, 0.7)',
     zIndex: 9999,
@@ -223,7 +223,7 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#17171e'
+    backgroundColor: '#15263F'
   };
 
   const navGridStyle: React.CSSProperties = {
@@ -231,7 +231,7 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
     gridTemplateColumns: 'repeat(5, 1fr)',
     gap: '4px',
     padding: '10px',
-    backgroundColor: '#17171e',
+    backgroundColor: '#15263F',
     borderBottom: '1px solid rgba(255, 255, 255, 0.05)'
   };
 
@@ -246,7 +246,7 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
 
   const footerStyle: React.CSSProperties = {
     padding: '12px 20px',
-    backgroundColor: '#17171e',
+    backgroundColor: '#15263F',
     borderTop: '1px solid rgba(255, 255, 255, 0.05)',
     display: 'flex',
     alignItems: 'center',
@@ -279,11 +279,11 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
               width: '32px',
               height: '32px',
               borderRadius: '8px',
-              backgroundColor: '#8338ec',
+              backgroundColor: '#2563EB',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 0 15px rgba(131, 56, 236, 0.4)'
+              boxShadow: '0 0 15px rgba(37, 99, 235, 0.4)'
             }}>
               <i className="fas fa-brain" style={{ color: '#fff', fontSize: '0.9rem' }}></i>
             </div>
@@ -291,14 +291,14 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
               <h3 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 800 }}>
                 {guide.sistema || guide.nome_sistema} Assistant
               </h3>
-              <span style={{ fontSize: '0.65rem', color: '#8b8e99' }}>
+              <span style={{ fontSize: '0.65rem', color: '#94A3B8' }}>
                 Powered by {guide.assistente?.nome || 'Keystone AI'} (v{guide.versao || '1.0'})
               </span>
             </div>
           </div>
           <button 
             onClick={onClose}
-            style={{ background: 'none', border: 'none', color: '#8b8e99', fontSize: '1.1rem', cursor: 'pointer', outline: 'none' }}
+            style={{ background: 'none', border: 'none', color: '#94A3B8', fontSize: '1.1rem', cursor: 'pointer', outline: 'none' }}
           >
             <i className="fas fa-times"></i>
           </button>
@@ -320,9 +320,9 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                   key={tab.id}
                   onClick={() => setActiveMainTab(tab.id)}
                   style={{
-                    backgroundColor: isActive ? 'rgba(131, 56, 236, 0.15)' : 'transparent',
+                    backgroundColor: isActive ? 'rgba(37, 99, 235, 0.15)' : 'transparent',
                     border: 'none',
-                    color: isActive ? '#a16cff' : '#8b8e99',
+                    color: isActive ? '#38BDF8' : '#94A3B8',
                     padding: '8px 2px',
                     borderRadius: '6px',
                     cursor: 'pointer',
@@ -349,7 +349,7 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
               {/* Selectors */}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.62rem', color: '#8b8e99', textTransform: 'uppercase', marginBottom: '4px', fontWeight: 700 }}>Módulo</label>
+                  <label style={{ display: 'block', fontSize: '0.62rem', color: '#94A3B8', textTransform: 'uppercase', marginBottom: '4px', fontWeight: 700 }}>Módulo</label>
                   <select
                     value={selectedModuloId}
                     onChange={(e) => {
@@ -361,7 +361,7 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                         setSelectedTelaId('');
                       }
                     }}
-                    style={{ width: '100%', padding: '6px', backgroundColor: '#1b1b22', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '4px', color: '#fff', fontSize: '0.75rem', outline: 'none' }}
+                    style={{ width: '100%', padding: '6px', backgroundColor: '#15263F', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '4px', color: '#fff', fontSize: '0.75rem', outline: 'none' }}
                   >
                     {guide.modulos.map(m => (
                       <option key={m.id} value={m.id}>{m.nome}</option>
@@ -369,11 +369,11 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.62rem', color: '#8b8e99', textTransform: 'uppercase', marginBottom: '4px', fontWeight: 700 }}>Tela</label>
+                  <label style={{ display: 'block', fontSize: '0.62rem', color: '#94A3B8', textTransform: 'uppercase', marginBottom: '4px', fontWeight: 700 }}>Tela</label>
                   <select
                     value={selectedTelaId}
                     onChange={(e) => setSelectedTelaId(e.target.value)}
-                    style={{ width: '100%', padding: '6px', backgroundColor: '#1b1b22', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '4px', color: '#fff', fontSize: '0.75rem', outline: 'none' }}
+                    style={{ width: '100%', padding: '6px', backgroundColor: '#15263F', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '4px', color: '#fff', fontSize: '0.75rem', outline: 'none' }}
                     disabled={!selectedModulo || !selectedModulo.telas || selectedModulo.telas.length === 0}
                   >
                     {selectedModulo?.telas?.map(t => (
@@ -388,9 +388,9 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                   <div style={{ padding: '12px', backgroundColor: 'rgba(255,255,255,0.02)', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.03)' }}>
                     <h4 style={{ fontSize: '0.82rem', fontWeight: 800, color: '#fff', marginBottom: '6px' }}>{selectedTela.nome}</h4>
-                    <p style={{ fontSize: '0.75rem', color: '#b5b5b9', lineHeight: '1.4', margin: 0 }}>{selectedTela.descricao}</p>
+                    <p style={{ fontSize: '0.75rem', color: '#CBD5E1', lineHeight: '1.4', margin: 0 }}>{selectedTela.descricao}</p>
                     {selectedTela.quando_utilizar && (
-                      <div style={{ marginTop: '8px', fontSize: '0.7rem', color: '#a16cff', fontStyle: 'italic' }}>
+                      <div style={{ marginTop: '8px', fontSize: '0.7rem', color: '#38BDF8', fontStyle: 'italic' }}>
                         <strong>Quando usar:</strong> {selectedTela.quando_utilizar}
                       </div>
                     )}
@@ -399,19 +399,19 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                   {/* Fields */}
                   {selectedTela.campos && selectedTela.campos.length > 0 && (
                     <div>
-                      <h5 style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#8b8e99', marginBottom: '8px' }}>
+                      <h5 style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#94A3B8', marginBottom: '8px' }}>
                         <i className="fas fa-keyboard" style={{ marginRight: '6px' }}></i> Campos
                       </h5>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         {selectedTela.campos.map((field, idx) => (
-                          <div key={idx} style={{ padding: '10px', backgroundColor: '#17171e', borderRadius: '6px', borderLeft: field.obrigatorio ? '3px solid #ef4444' : '3px solid #3a86ff' }}>
+                          <div key={idx} style={{ padding: '10px', backgroundColor: '#15263F', borderRadius: '6px', borderLeft: field.obrigatorio ? '3px solid #ef4444' : '3px solid #38BDF8' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', fontWeight: 700, color: '#fff' }}>
                               <span>{field.nome}</span>
-                              <span style={{ fontSize: '0.62rem', color: '#8b8e99', fontWeight: 500 }}>{field.tipo} {field.obrigatorio ? '(Obrigatório)' : ''}</span>
+                              <span style={{ fontSize: '0.62rem', color: '#94A3B8', fontWeight: 500 }}>{field.tipo} {field.obrigatorio ? '(Obrigatório)' : ''}</span>
                             </div>
-                            <p style={{ fontSize: '0.7rem', color: '#b5b5b9', margin: '4px 0 0 0', lineHeight: '1.3' }}>{field.descricao}</p>
+                            <p style={{ fontSize: '0.7rem', color: '#CBD5E1', margin: '4px 0 0 0', lineHeight: '1.3' }}>{field.descricao}</p>
                             {field.exemplo && (
-                              <div style={{ fontSize: '0.65rem', color: '#8b8e99', marginTop: '4px' }}>
+                              <div style={{ fontSize: '0.65rem', color: '#94A3B8', marginTop: '4px' }}>
                                 <strong>Exemplo:</strong> {field.exemplo}
                               </div>
                             )}
@@ -424,17 +424,17 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                   {/* Buttons */}
                   {selectedTela.botoes && selectedTela.botoes.length > 0 && (
                     <div>
-                      <h5 style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#8b8e99', marginBottom: '8px' }}>
+                      <h5 style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#94A3B8', marginBottom: '8px' }}>
                         <i className="fas fa-mouse-pointer" style={{ marginRight: '6px' }}></i> Botões & Ações
                       </h5>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         {selectedTela.botoes.map((btn, idx) => (
-                          <div key={idx} style={{ padding: '8px 10px', backgroundColor: '#17171e', borderRadius: '6px', display: 'flex', justifyContent: 'space-between', gap: '10px' }}>
+                          <div key={idx} style={{ padding: '8px 10px', backgroundColor: '#15263F', borderRadius: '6px', display: 'flex', justifyContent: 'space-between', gap: '10px' }}>
                             <div>
                               <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#fff' }}>{btn.nome}</span>
-                              <p style={{ fontSize: '0.68rem', color: '#b5b5b9', margin: '2px 0 0 0' }}>{btn.descricao}</p>
+                              <p style={{ fontSize: '0.68rem', color: '#CBD5E1', margin: '2px 0 0 0' }}>{btn.descricao}</p>
                             </div>
-                            <code style={{ fontSize: '0.6rem', color: '#a16cff', backgroundColor: 'rgba(131,56,236,0.1)', padding: '2px 6px', borderRadius: '4px', alignSelf: 'flex-start' }}>{btn.acao}</code>
+                            <code style={{ fontSize: '0.6rem', color: '#38BDF8', backgroundColor: 'rgba(37,99,235,0.1)', padding: '2px 6px', borderRadius: '4px', alignSelf: 'flex-start' }}>{btn.acao}</code>
                           </div>
                         ))}
                       </div>
@@ -444,13 +444,13 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                   {/* Steps */}
                   {selectedTela.passos && selectedTela.passos.length > 0 && (
                     <div>
-                      <h5 style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#8b8e99', marginBottom: '8px' }}>
+                      <h5 style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#94A3B8', marginBottom: '8px' }}>
                         <i className="fas fa-list-ol" style={{ marginRight: '6px' }}></i> Instruções de Uso
                       </h5>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                         {selectedTela.passos.map((step, idx) => (
                           <div key={idx} style={{ display: 'flex', gap: '8px', fontSize: '0.72rem', lineHeight: '1.4' }}>
-                            <span style={{ width: '16px', height: '16px', borderRadius: '50%', backgroundColor: 'rgba(131, 56, 236, 0.15)', color: '#a16cff', display: 'flex', alignItems: 'center', fontSize: '0.62rem', fontWeight: 700, flexShrink: 0, justifyContent: 'center', marginTop: '2px' }}>{idx + 1}</span>
+                            <span style={{ width: '16px', height: '16px', borderRadius: '50%', backgroundColor: 'rgba(37, 99, 235, 0.15)', color: '#38BDF8', display: 'flex', alignItems: 'center', fontSize: '0.62rem', fontWeight: 700, flexShrink: 0, justifyContent: 'center', marginTop: '2px' }}>{idx + 1}</span>
                             <span style={{ color: '#e5e7eb' }}>{step}</span>
                           </div>
                         ))}
@@ -461,7 +461,7 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                   {/* Common Errors */}
                   {selectedTela.erros_comuns && selectedTela.erros_comuns.length > 0 && (
                     <div>
-                      <h5 style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#8b8e99', marginBottom: '8px' }}>
+                      <h5 style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#94A3B8', marginBottom: '8px' }}>
                         <i className="fas fa-exclamation-triangle" style={{ marginRight: '6px' }}></i> Evitar Erros Comuns
                       </h5>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -486,16 +486,16 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                   <button
                     onClick={() => setSelectedFluxo(null)}
-                    style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: '#a16cff', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', outline: 'none', padding: 0 }}
+                    style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: '#38BDF8', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', outline: 'none', padding: 0 }}
                   >
                     <i className="fas fa-arrow-left" style={{ marginRight: '4px' }}></i> Voltar para Processos
                   </button>
 
-                  <div style={{ padding: '12px', backgroundColor: 'rgba(131,56,236,0.05)', border: '1px solid rgba(131,56,236,0.15)', borderRadius: '8px' }}>
+                  <div style={{ padding: '12px', backgroundColor: 'rgba(37,99,235,0.05)', border: '1px solid rgba(37,99,235,0.15)', borderRadius: '8px' }}>
                     <h4 style={{ fontSize: '0.82rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <i className="fas fa-project-diagram" style={{ color: '#a16cff' }}></i> {selectedFluxo.nome}
+                      <i className="fas fa-project-diagram" style={{ color: '#38BDF8' }}></i> {selectedFluxo.nome}
                     </h4>
-                    <span style={{ fontSize: '0.62rem', color: '#b5b5b9' }}>Siga o passo a passo para executar este processo no sistema</span>
+                    <span style={{ fontSize: '0.62rem', color: '#CBD5E1' }}>Siga o passo a passo para executar este processo no sistema</span>
                   </div>
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', position: 'relative', paddingLeft: '20px' }}>
@@ -512,9 +512,9 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                           width: '16px',
                           height: '16px',
                           borderRadius: '50%',
-                          backgroundColor: '#111115',
-                          border: '2px solid #a16cff',
-                          color: '#a16cff',
+                          backgroundColor: '#101D33',
+                          border: '2px solid #38BDF8',
+                          color: '#38BDF8',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -525,7 +525,7 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                         </div>
                         <div>
                           <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#ffffff' }}>{step.titulo}</span>
-                          <p style={{ fontSize: '0.7rem', color: '#b5b5b9', margin: '4px 0 0 0', lineHeight: '1.4' }}>{step.descricao}</p>
+                          <p style={{ fontSize: '0.7rem', color: '#CBD5E1', margin: '4px 0 0 0', lineHeight: '1.4' }}>{step.descricao}</p>
                         </div>
                       </div>
                     ))}
@@ -533,7 +533,7 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                 </div>
               ) : (
                 <div>
-                  <h4 style={{ fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', color: '#8b8e99', marginBottom: '12px' }}>
+                  <h4 style={{ fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', color: '#94A3B8', marginBottom: '12px' }}>
                     Processos Disponíveis
                   </h4>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -543,7 +543,7 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                         onClick={() => setSelectedFluxo(fluxo)}
                         style={{
                           padding: '12px',
-                          backgroundColor: '#17171e',
+                          backgroundColor: '#15263F',
                           border: '1px solid rgba(255,255,255,0.04)',
                           borderRadius: '8px',
                           cursor: 'pointer',
@@ -556,11 +556,11 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                       >
                         <div>
                           <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#fff' }}>{fluxo.nome}</span>
-                          <span style={{ display: 'block', fontSize: '0.62rem', color: '#8b8e99', marginTop: '2px' }}>
+                          <span style={{ display: 'block', fontSize: '0.62rem', color: '#94A3B8', marginTop: '2px' }}>
                             {fluxo.etapas.length} etapas guiadas
                           </span>
                         </div>
-                        <i className="fas fa-chevron-right" style={{ fontSize: '0.7rem', color: '#8b8e99' }}></i>
+                        <i className="fas fa-chevron-right" style={{ fontSize: '0.7rem', color: '#94A3B8' }}></i>
                       </div>
                     ))}
                   </div>
@@ -573,19 +573,19 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                   <button
                     onClick={() => setSelectedArticle(null)}
-                    style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: '#a16cff', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', outline: 'none', padding: 0 }}
+                    style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: '#38BDF8', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer', outline: 'none', padding: 0 }}
                   >
                     <i className="fas fa-arrow-left" style={{ marginRight: '4px' }}></i> Voltar para Artigos
                   </button>
 
                   <div style={{ padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                    <span style={{ fontSize: '0.62rem', color: '#a16cff', fontWeight: 800, textTransform: 'uppercase' }}>
+                    <span style={{ fontSize: '0.62rem', color: '#38BDF8', fontWeight: 800, textTransform: 'uppercase' }}>
                       {selectedArticle.categoria}
                     </span>
                     <h4 style={{ fontSize: '1rem', fontWeight: 800, color: '#fff', margin: '4px 0 8px 0' }}>{selectedArticle.titulo}</h4>
                     <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
                       {selectedArticle.tags.map((tag, idx) => (
-                        <span key={idx} style={{ fontSize: '0.55rem', backgroundColor: 'rgba(255,255,255,0.05)', color: '#b5b5b9', padding: '2px 6px', borderRadius: '4px' }}>#{tag}</span>
+                        <span key={idx} style={{ fontSize: '0.55rem', backgroundColor: 'rgba(255,255,255,0.05)', color: '#CBD5E1', padding: '2px 6px', borderRadius: '4px' }}>#{tag}</span>
                       ))}
                     </div>
                   </div>
@@ -603,7 +603,7 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                       placeholder="Pesquisar artigos da base..."
                       value={articleSearch}
                       onChange={(e) => setArticleSearch(e.target.value)}
-                      style={{ width: '100%', padding: '8px 12px 8px 30px', backgroundColor: '#1b1b22', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', color: '#fff', fontSize: '0.75rem', outline: 'none' }}
+                      style={{ width: '100%', padding: '8px 12px 8px 30px', backgroundColor: '#15263F', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', color: '#fff', fontSize: '0.75rem', outline: 'none' }}
                     />
                     <i className="fas fa-search" style={{ position: 'absolute', left: '10px', top: '9px', fontSize: '0.7rem', color: '#666' }}></i>
                   </div>
@@ -616,16 +616,16 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                         onClick={() => setSelectedArticle(art)}
                         style={{
                           padding: '12px',
-                          backgroundColor: '#17171e',
+                          backgroundColor: '#15263F',
                           border: '1px solid rgba(255,255,255,0.04)',
                           borderRadius: '8px',
                           cursor: 'pointer',
                           transition: 'all 0.2s ease'
                         }}
                       >
-                        <span style={{ fontSize: '0.58rem', color: '#a16cff', fontWeight: 800, textTransform: 'uppercase' }}>{art.categoria}</span>
+                        <span style={{ fontSize: '0.58rem', color: '#38BDF8', fontWeight: 800, textTransform: 'uppercase' }}>{art.categoria}</span>
                         <h4 style={{ fontSize: '0.78rem', fontWeight: 700, color: '#fff', margin: '2px 0 4px 0' }}>{art.titulo}</h4>
-                        <p style={{ fontSize: '0.68rem', color: '#8b8e99', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', margin: 0 }}>
+                        <p style={{ fontSize: '0.68rem', color: '#94A3B8', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', margin: 0 }}>
                           {art.conteudo}
                         </p>
                       </div>
@@ -642,7 +642,7 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
             </div>
           ) : activeMainTab === 'faq' && guide.faq ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <h4 style={{ fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', color: '#8b8e99', marginBottom: '8px' }}>
+              <h4 style={{ fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', color: '#94A3B8', marginBottom: '8px' }}>
                 Perguntas Frequentes
               </h4>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -650,7 +650,7 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                   <details
                     key={idx}
                     style={{
-                      backgroundColor: '#17171e',
+                      backgroundColor: '#15263F',
                       border: '1px solid rgba(255,255,255,0.04)',
                       borderRadius: '8px',
                       padding: '12px',
@@ -659,9 +659,9 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                   >
                     <summary style={{ fontSize: '0.78rem', fontWeight: 700, color: '#fff', listStyle: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', outline: 'none' }}>
                       <span>{faq.pergunta}</span>
-                      <i className="fas fa-chevron-down" style={{ fontSize: '0.62rem', color: '#8b8e99' }}></i>
+                      <i className="fas fa-chevron-down" style={{ fontSize: '0.62rem', color: '#94A3B8' }}></i>
                     </summary>
-                    <p style={{ fontSize: '0.72rem', color: '#b5b5b9', lineHeight: '1.4', margin: '8px 0 0 0', cursor: 'default' }}>
+                    <p style={{ fontSize: '0.72rem', color: '#CBD5E1', lineHeight: '1.4', margin: '8px 0 0 0', cursor: 'default' }}>
                       {faq.resposta}
                     </p>
                   </details>
@@ -678,7 +678,7 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                     key={idx}
                     style={{
                       alignSelf: msg.sender === 'user' ? 'flex-end' : 'flex-start',
-                      backgroundColor: msg.sender === 'user' ? '#8338ec' : '#17171e',
+                      backgroundColor: msg.sender === 'user' ? '#2563EB' : '#15263F',
                       color: '#fff',
                       padding: '8px 12px',
                       borderRadius: '12px',
@@ -702,11 +702,11 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                   placeholder="Pergunte ao especialista..."
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
-                  style={{ flex: 1, padding: '8px 12px', backgroundColor: '#1b1b22', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', color: '#fff', fontSize: '0.75rem', outline: 'none' }}
+                  style={{ flex: 1, padding: '8px 12px', backgroundColor: '#15263F', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px', color: '#fff', fontSize: '0.75rem', outline: 'none' }}
                 />
                 <button
                   type="submit"
-                  style={{ padding: '8px 12px', backgroundColor: '#8338ec', border: 'none', color: '#fff', borderRadius: '6px', cursor: 'pointer' }}
+                  style={{ padding: '8px 12px', backgroundColor: '#2563EB', border: 'none', color: '#fff', borderRadius: '6px', cursor: 'pointer' }}
                 >
                   <i className="fas fa-paper-plane"></i>
                 </button>
@@ -717,12 +717,12 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
               {(guide.passos || [])
                 .filter((p: any) => p.roles?.includes(currentUserRole))
                 .map((step: any, idx: number) => (
-                  <div key={idx} style={{ padding: '12px', backgroundColor: '#17171e', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.03)' }}>
+                  <div key={idx} style={{ padding: '12px', backgroundColor: '#15263F', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.03)' }}>
                     <h4 style={{ fontSize: '0.8rem', fontWeight: 700, color: '#fff', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <i className={`fas ${step.icon || 'fa-info-circle'}`} style={{ color: '#8338ec' }}></i>
+                      <i className={`fas ${step.icon || 'fa-info-circle'}`} style={{ color: '#2563EB' }}></i>
                       {step.titulo}
                     </h4>
-                    <ul style={{ paddingLeft: '16px', margin: '8px 0 0 0', fontSize: '0.72rem', color: '#b5b5b9', lineHeight: '1.4' }}>
+                    <ul style={{ paddingLeft: '16px', margin: '8px 0 0 0', fontSize: '0.72rem', color: '#CBD5E1', lineHeight: '1.4' }}>
                       {step.instrucoes?.map((ins: string, i: number) => (
                         <li key={i} style={{ marginBottom: '4px' }}>{ins}</li>
                       ))}
@@ -733,7 +733,7 @@ export const AssistantDrawer: React.FC<AssistantDrawerProps> = ({
                           onNavigate(step.modulo);
                           onClose();
                         }}
-                        style={{ marginTop: '10px', width: '100%', padding: '6px', backgroundColor: 'rgba(131,56,236,0.1)', border: '1px solid #8338ec', borderRadius: '4px', color: '#a16cff', fontSize: '0.65rem', fontWeight: 700, cursor: 'pointer' }}
+                        style={{ marginTop: '10px', width: '100%', padding: '6px', backgroundColor: 'rgba(37,99,235,0.1)', border: '1px solid #2563EB', borderRadius: '4px', color: '#38BDF8', fontSize: '0.65rem', fontWeight: 700, cursor: 'pointer' }}
                       >
                         Acessar Módulo
                       </button>

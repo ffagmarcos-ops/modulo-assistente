@@ -49,7 +49,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ demands, onNavigat
 
         {/* Metric 4: Completed */}
         <div className="glass-card metric-card">
-          <div className="metric-icon-wrapper" style={{ backgroundColor: 'rgba(58, 134, 255, 0.15)', color: 'var(--color-primary)' }}>
+          <div className="metric-icon-wrapper" style={{ backgroundColor: 'rgba(56, 189, 248, 0.15)', color: 'var(--color-primary)' }}>
             <i className="fas fa-check-circle"></i>
           </div>
           <div className="metric-info">

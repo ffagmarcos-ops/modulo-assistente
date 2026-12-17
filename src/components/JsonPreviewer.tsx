@@ -38,7 +38,7 @@ export const JsonPreviewer: React.FC<JsonPreviewerProps> = ({ jsonData }) => {
     const lines = jsonString.split('\n');
     const filteredLines = lines.map((line) => {
       if (line.toLowerCase().includes(searchKey.toLowerCase())) {
-        return `<span style="background-color: rgba(131,56,236,0.3); color: #fff;">${line}</span>`;
+        return `<span style="background-color: rgba(37,99,235,0.3); color: #fff;">${line}</span>`;
       }
       return line;
     });
@@ -51,7 +51,7 @@ export const JsonPreviewer: React.FC<JsonPreviewerProps> = ({ jsonData }) => {
       flex: 1,
       display: 'flex',
       flexDirection: 'column',
-      backgroundColor: '#0c0c0f',
+      backgroundColor: '#060C18',
       border: '1px solid var(--border-color)',
       borderRadius: '10px',
       overflow: 'hidden'
@@ -59,7 +59,7 @@ export const JsonPreviewer: React.FC<JsonPreviewerProps> = ({ jsonData }) => {
       {/* Top Header Controls */}
       <div style={{
         padding: '12px 16px',
-        backgroundColor: '#16161e',
+        backgroundColor: '#15263F',
         borderBottom: '1px solid var(--border-color)',
         display: 'flex',
         alignItems: 'center',
@@ -68,7 +68,7 @@ export const JsonPreviewer: React.FC<JsonPreviewerProps> = ({ jsonData }) => {
         flexWrap: 'wrap'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <i className="fas fa-file-code" style={{ color: '#8338ec' }}></i>
+          <i className="fas fa-file-code" style={{ color: '#2563EB' }}></i>
           <span style={{ fontSize: '0.78rem', fontWeight: 800 }}>assistant_guide.json</span>
         </div>
 
@@ -82,7 +82,7 @@ export const JsonPreviewer: React.FC<JsonPreviewerProps> = ({ jsonData }) => {
             style={{
               width: '100%',
               padding: '4px 10px 4px 24px',
-              backgroundColor: '#0a0a0c',
+              backgroundColor: '#060C18',
               border: '1px solid rgba(255,255,255,0.06)',
               borderRadius: '6px',
               color: '#fff',
@@ -114,7 +114,7 @@ export const JsonPreviewer: React.FC<JsonPreviewerProps> = ({ jsonData }) => {
           <button
             onClick={handleDownload}
             className="btn btn-primary"
-            style={{ fontSize: '0.65rem', padding: '4px 10px', backgroundColor: '#8338ec' }}
+            style={{ fontSize: '0.65rem', padding: '4px 10px', backgroundColor: '#2563EB' }}
           >
             <i className="fas fa-download"></i> Baixar JSON
           </button>
@@ -128,7 +128,7 @@ export const JsonPreviewer: React.FC<JsonPreviewerProps> = ({ jsonData }) => {
         overflow: 'auto',
         maxHeight: '320px',
         margin: 0,
-        backgroundColor: '#07070a'
+        backgroundColor: '#060C18'
       }}>
         <pre style={{
           margin: 0,

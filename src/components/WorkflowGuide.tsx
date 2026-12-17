@@ -124,7 +124,7 @@ export const WorkflowGuide: React.FC<WorkflowGuideProps> = ({
     <div style={{
       display: 'flex',
       height: '100%',
-      backgroundColor: '#0c0c0f',
+      backgroundColor: '#060C18',
       border: '1px solid var(--border-color)',
       borderRadius: '12px',
       overflow: 'hidden',
@@ -133,7 +133,7 @@ export const WorkflowGuide: React.FC<WorkflowGuideProps> = ({
       {/* Sidebar: Module selection */}
       <div style={{
         width: '180px',
-        backgroundColor: '#111115',
+        backgroundColor: '#101D33',
         borderRight: '1px solid var(--border-color)',
         display: 'flex',
         flexDirection: 'column',
@@ -150,7 +150,7 @@ export const WorkflowGuide: React.FC<WorkflowGuideProps> = ({
               width: '100%',
               padding: '6px 8px 6px 24px',
               fontSize: '0.68rem',
-              backgroundColor: '#07070a',
+              backgroundColor: '#060C18',
               border: '1px solid var(--border-color)',
               borderRadius: '6px',
               color: '#fff',
@@ -169,10 +169,10 @@ export const WorkflowGuide: React.FC<WorkflowGuideProps> = ({
                 onClick={() => handleSelectModule(m.id)}
                 style={{
                   padding: '8px 10px',
-                  backgroundColor: isSelected ? 'rgba(131, 56, 236, 0.12)' : 'transparent',
+                  backgroundColor: isSelected ? 'rgba(37, 99, 235, 0.12)' : 'transparent',
                   border: 'none',
                   borderRadius: '6px',
-                  color: isSelected ? '#a16cff' : 'rgba(255,255,255,0.4)',
+                  color: isSelected ? '#38BDF8' : 'rgba(255,255,255,0.4)',
                   fontSize: '0.7rem',
                   fontWeight: isSelected ? 800 : 600,
                   textAlign: 'left',
@@ -196,25 +196,25 @@ export const WorkflowGuide: React.FC<WorkflowGuideProps> = ({
 
       {/* Main Content Area */}
       {currentModulo ? (
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#07070a' }}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', backgroundColor: '#060C18' }}>
           
           {/* Header */}
           <div style={{
             padding: '16px',
-            backgroundColor: '#111115',
+            backgroundColor: '#101D33',
             borderBottom: '1px solid var(--border-color)',
             display: 'flex',
             flexDirection: 'column',
             gap: '4px'
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.6rem', color: '#8338ec', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Módulo Operacional</span>
+              <span style={{ fontSize: '0.6rem', color: '#2563EB', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Módulo Operacional</span>
               <button
                 onClick={() => onTestInSimulator(currentModulo.id)}
                 style={{
-                  backgroundColor: 'rgba(131,56,236,0.15)',
-                  border: '1px solid #8338ec',
-                  color: '#a16cff',
+                  backgroundColor: 'rgba(37,99,235,0.15)',
+                  border: '1px solid #2563EB',
+                  color: '#38BDF8',
                   padding: '4px 8px',
                   borderRadius: '4px',
                   fontSize: '0.62rem',
@@ -239,7 +239,7 @@ export const WorkflowGuide: React.FC<WorkflowGuideProps> = ({
               backgroundColor: 'rgba(255,255,255,0.01)',
               padding: '6px 8px',
               borderRadius: '4px',
-              borderLeft: '2px solid #8338ec'
+              borderLeft: '2px solid #2563EB'
             }}>
               <strong>Objetivo principal:</strong> {currentModulo.objetivo}
             </div>
@@ -249,7 +249,7 @@ export const WorkflowGuide: React.FC<WorkflowGuideProps> = ({
           <div style={{
             display: 'flex',
             borderBottom: '1px solid var(--border-color)',
-            backgroundColor: '#111115',
+            backgroundColor: '#101D33',
             padding: '0 16px'
           }}>
             <button
@@ -258,7 +258,7 @@ export const WorkflowGuide: React.FC<WorkflowGuideProps> = ({
                 padding: '10px 14px',
                 background: 'none',
                 border: 'none',
-                borderBottom: selectedTab === 'passo_a_passo' ? '2px solid #8338ec' : '2px solid transparent',
+                borderBottom: selectedTab === 'passo_a_passo' ? '2px solid #2563EB' : '2px solid transparent',
                 color: selectedTab === 'passo_a_passo' ? '#fff' : 'rgba(255,255,255,0.4)',
                 fontSize: '0.72rem',
                 fontWeight: 700,
@@ -274,7 +274,7 @@ export const WorkflowGuide: React.FC<WorkflowGuideProps> = ({
                 padding: '10px 14px',
                 background: 'none',
                 border: 'none',
-                borderBottom: selectedTab === 'recursos' ? '2px solid #8338ec' : '2px solid transparent',
+                borderBottom: selectedTab === 'recursos' ? '2px solid #2563EB' : '2px solid transparent',
                 color: selectedTab === 'recursos' ? '#fff' : 'rgba(255,255,255,0.4)',
                 fontSize: '0.72rem',
                 fontWeight: 700,
@@ -297,7 +297,7 @@ export const WorkflowGuide: React.FC<WorkflowGuideProps> = ({
                     <div style={{
                       width: `${((activeStepIdx + 1) / steps.length) * 100}%`,
                       height: '100%',
-                      backgroundColor: '#8338ec',
+                      backgroundColor: '#2563EB',
                       transition: 'width 0.3s ease'
                     }}></div>
                   </div>
@@ -309,8 +309,8 @@ export const WorkflowGuide: React.FC<WorkflowGuideProps> = ({
                 {/* Highlighted current step card */}
                 {currentStep && (
                   <div style={{
-                    backgroundColor: '#111115',
-                    border: '1px solid rgba(131,56,236,0.15)',
+                    backgroundColor: '#101D33',
+                    border: '1px solid rgba(37,99,235,0.15)',
                     borderRadius: '8px',
                     padding: '16px',
                     display: 'flex',
@@ -322,7 +322,7 @@ export const WorkflowGuide: React.FC<WorkflowGuideProps> = ({
                         width: '20px',
                         height: '20px',
                         borderRadius: '50%',
-                        backgroundColor: '#8338ec',
+                        backgroundColor: '#2563EB',
                         color: '#fff',
                         display: 'flex',
                         alignItems: 'center',
@@ -382,7 +382,7 @@ export const WorkflowGuide: React.FC<WorkflowGuideProps> = ({
                     disabled={activeStepIdx === steps.length - 1}
                     style={{
                       padding: '6px 12px',
-                      backgroundColor: activeStepIdx === steps.length - 1 ? 'rgba(255,255,255,0.02)' : '#8338ec',
+                      backgroundColor: activeStepIdx === steps.length - 1 ? 'rgba(255,255,255,0.02)' : '#2563EB',
                       border: 'none',
                       color: activeStepIdx === steps.length - 1 ? 'rgba(255,255,255,0.2)' : '#fff',
                       borderRadius: '6px',
@@ -398,7 +398,7 @@ export const WorkflowGuide: React.FC<WorkflowGuideProps> = ({
 
                 {/* Step list for preview */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '10px' }}>
-                  <span style={{ fontSize: '0.62rem', color: '#8b8e99', textTransform: 'uppercase', fontWeight: 800 }}>Etapas de Fluxo de Trabalho</span>
+                  <span style={{ fontSize: '0.62rem', color: '#94A3B8', textTransform: 'uppercase', fontWeight: 800 }}>Etapas de Fluxo de Trabalho</span>
                   {steps.map((s, idx) => {
                     const isPassed = idx < activeStepIdx;
                     const isCurrent = idx === activeStepIdx;
@@ -408,8 +408,8 @@ export const WorkflowGuide: React.FC<WorkflowGuideProps> = ({
                         onClick={() => setActiveStepIdx(idx)}
                         style={{
                           padding: '10px',
-                          backgroundColor: isCurrent ? 'rgba(131,56,236,0.03)' : '#111115',
-                          border: isCurrent ? '1px solid #8338ec' : '1px solid rgba(255,255,255,0.03)',
+                          backgroundColor: isCurrent ? 'rgba(37,99,235,0.03)' : '#101D33',
+                          border: isCurrent ? '1px solid #2563EB' : '1px solid rgba(255,255,255,0.03)',
                           borderRadius: '6px',
                           display: 'flex',
                           alignItems: 'center',
@@ -422,7 +422,7 @@ export const WorkflowGuide: React.FC<WorkflowGuideProps> = ({
                           width: '14px',
                           height: '14px',
                           borderRadius: '50%',
-                          backgroundColor: isPassed ? '#10b981' : isCurrent ? '#8338ec' : '#333',
+                          backgroundColor: isPassed ? '#10b981' : isCurrent ? '#2563EB' : '#333',
                           color: '#fff',
                           display: 'flex',
                           alignItems: 'center',
@@ -435,7 +435,7 @@ export const WorkflowGuide: React.FC<WorkflowGuideProps> = ({
                         <span style={{
                           fontSize: '0.72rem',
                           fontWeight: isCurrent ? 800 : 500,
-                          color: isCurrent ? '#fff' : '#b5b5b9'
+                          color: isCurrent ? '#fff' : '#CBD5E1'
                         }}>{s.titulo}</span>
                       </div>
                     );
@@ -448,24 +448,24 @@ export const WorkflowGuide: React.FC<WorkflowGuideProps> = ({
                 {/* Fields list */}
                 {currentModulo.telas?.[0]?.campos && currentModulo.telas[0].campos.length > 0 ? (
                   <div>
-                    <span style={{ fontSize: '0.62rem', color: '#8b8e99', textTransform: 'uppercase', fontWeight: 800, display: 'block', marginBottom: '8px' }}>
+                    <span style={{ fontSize: '0.62rem', color: '#94A3B8', textTransform: 'uppercase', fontWeight: 800, display: 'block', marginBottom: '8px' }}>
                       Campos do Formulário
                     </span>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                       {currentModulo.telas[0].campos.map((field, idx) => (
                         <div key={idx} style={{
                           padding: '10px',
-                          backgroundColor: '#111115',
+                          backgroundColor: '#101D33',
                           borderRadius: '6px',
-                          borderLeft: field.obrigatorio ? '3px solid #ef4444' : '3px solid #3a86ff',
+                          borderLeft: field.obrigatorio ? '3px solid #ef4444' : '3px solid #38BDF8',
                           border: '1px solid rgba(255,255,255,0.02)'
                         }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
                             <strong style={{ fontSize: '0.75rem', color: '#fff' }}>{field.nome}</strong>
                             <span style={{
                               fontSize: '0.55rem',
-                              backgroundColor: field.obrigatorio ? 'rgba(239, 68, 68, 0.1)' : 'rgba(58, 134, 255, 0.1)',
-                              color: field.obrigatorio ? '#ef4444' : '#3a86ff',
+                              backgroundColor: field.obrigatorio ? 'rgba(239, 68, 68, 0.1)' : 'rgba(56, 189, 248, 0.1)',
+                              color: field.obrigatorio ? '#ef4444' : '#38BDF8',
                               padding: '2px 6px',
                               borderRadius: '4px',
                               fontWeight: 700
@@ -473,7 +473,7 @@ export const WorkflowGuide: React.FC<WorkflowGuideProps> = ({
                               {field.tipo} {field.obrigatorio ? '* Obrigatório' : ''}
                             </span>
                           </div>
-                          <p style={{ fontSize: '0.68rem', color: '#b5b5b9', margin: '0 0 4px 0', lineHeight: '1.3' }}>
+                          <p style={{ fontSize: '0.68rem', color: '#CBD5E1', margin: '0 0 4px 0', lineHeight: '1.3' }}>
                             {field.descricao}
                           </p>
                           {field.exemplo && (
@@ -492,14 +492,14 @@ export const WorkflowGuide: React.FC<WorkflowGuideProps> = ({
                 {/* Buttons list */}
                 {currentModulo.telas?.[0]?.botoes && currentModulo.telas[0].botoes.length > 0 && (
                   <div>
-                    <span style={{ fontSize: '0.62rem', color: '#8b8e99', textTransform: 'uppercase', fontWeight: 800, display: 'block', marginBottom: '8px' }}>
+                    <span style={{ fontSize: '0.62rem', color: '#94A3B8', textTransform: 'uppercase', fontWeight: 800, display: 'block', marginBottom: '8px' }}>
                       Ações e Botões Operacionais
                     </span>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                       {currentModulo.telas[0].botoes.map((btn, idx) => (
                         <div key={idx} style={{
                           padding: '8px 10px',
-                          backgroundColor: '#111115',
+                          backgroundColor: '#101D33',
                           borderRadius: '6px',
                           border: '1px solid rgba(255,255,255,0.02)',
                           display: 'flex',
@@ -508,12 +508,12 @@ export const WorkflowGuide: React.FC<WorkflowGuideProps> = ({
                         }}>
                           <div>
                             <strong style={{ fontSize: '0.72rem', color: '#fff' }}>{btn.nome}</strong>
-                            <p style={{ fontSize: '0.65rem', color: '#b5b5b9', margin: '2px 0 0 0' }}>{btn.descricao}</p>
+                            <p style={{ fontSize: '0.65rem', color: '#CBD5E1', margin: '2px 0 0 0' }}>{btn.descricao}</p>
                           </div>
                           <code style={{
                             fontSize: '0.58rem',
-                            color: '#a16cff',
-                            backgroundColor: 'rgba(131,56,236,0.08)',
+                            color: '#38BDF8',
+                            backgroundColor: 'rgba(37,99,235,0.08)',
                             padding: '2px 6px',
                             borderRadius: '4px'
                           }}>

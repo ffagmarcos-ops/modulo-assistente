@@ -31,7 +31,7 @@ export const SystemPreviewer: React.FC<SystemPreviewerProps> = ({
     <div style={{
       width: '100%',
       height: '100%',
-      backgroundColor: '#0c0c0f',
+      backgroundColor: '#060C18',
       border: '1px solid var(--border-color)',
       borderRadius: '12px',
       display: 'flex',
@@ -41,7 +41,7 @@ export const SystemPreviewer: React.FC<SystemPreviewerProps> = ({
     }}>
       {/* Simulation Header / Browser Bar */}
       <div style={{
-        backgroundColor: '#16161e',
+        backgroundColor: '#15263F',
         padding: '8px 16px',
         display: 'flex',
         alignItems: 'center',
@@ -57,7 +57,7 @@ export const SystemPreviewer: React.FC<SystemPreviewerProps> = ({
         {/* Address Bar */}
         <div style={{
           flex: 1,
-          backgroundColor: '#0a0a0c',
+          backgroundColor: '#060C18',
           borderRadius: '6px',
           padding: '4px 10px',
           fontSize: '0.62rem',
@@ -77,7 +77,7 @@ export const SystemPreviewer: React.FC<SystemPreviewerProps> = ({
         {/* Sidebar Mockup */}
         <div style={{
           width: '150px',
-          backgroundColor: '#111115',
+          backgroundColor: '#101D33',
           borderRight: '1px solid var(--border-color)',
           display: 'flex',
           flexDirection: 'column',
@@ -99,9 +99,9 @@ export const SystemPreviewer: React.FC<SystemPreviewerProps> = ({
                     onClick={() => setActiveModuloId(m.id)}
                     style={{
                       padding: '6px 8px',
-                      backgroundColor: isActive ? 'rgba(131, 56, 236, 0.1)' : 'transparent',
+                      backgroundColor: isActive ? 'rgba(37, 99, 235, 0.1)' : 'transparent',
                       border: 'none',
-                      color: isActive ? '#a16cff' : 'rgba(255,255,255,0.4)',
+                      color: isActive ? '#38BDF8' : 'rgba(255,255,255,0.4)',
                       borderRadius: '6px',
                       fontSize: '0.65rem',
                       fontWeight: isActive ? 800 : 600,
@@ -125,7 +125,7 @@ export const SystemPreviewer: React.FC<SystemPreviewerProps> = ({
         </div>
 
         {/* Content Frame Mockup */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', backgroundColor: '#07070a' }}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', backgroundColor: '#060C18' }}>
           
           {/* Header Bar */}
           <div style={{
@@ -135,7 +135,7 @@ export const SystemPreviewer: React.FC<SystemPreviewerProps> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            backgroundColor: '#111115'
+            backgroundColor: '#101D33'
           }}>
             <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#fff' }}>
               {modulos.find((m: any) => m.id === activeModuloId)?.nome || 'Página Inicial'}
@@ -145,9 +145,9 @@ export const SystemPreviewer: React.FC<SystemPreviewerProps> = ({
             <button
               onClick={onOpenAssistant}
               style={{
-                backgroundColor: 'rgba(131,56,236,0.15)',
-                border: '1px solid #8338ec',
-                color: '#a16cff',
+                backgroundColor: 'rgba(37,99,235,0.15)',
+                border: '1px solid #2563EB',
+                color: '#38BDF8',
                 padding: '4px 10px',
                 borderRadius: '6px',
                 fontSize: '0.62rem',
@@ -156,7 +156,7 @@ export const SystemPreviewer: React.FC<SystemPreviewerProps> = ({
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
-                boxShadow: '0 0 10px rgba(131,56,236,0.15)'
+                boxShadow: '0 0 10px rgba(37,99,235,0.15)'
               }}
             >
               <i className="fas fa-robot"></i> {assistantName}
@@ -164,31 +164,31 @@ export const SystemPreviewer: React.FC<SystemPreviewerProps> = ({
           </div>
 
           {/* Page body simulation */}
-          <div style={{ flex: 1, padding: '16px', overflowY: 'auto', fontSize: '0.75rem', color: '#b5b5b9' }}>
+          <div style={{ flex: 1, padding: '16px', overflowY: 'auto', fontSize: '0.75rem', color: '#CBD5E1' }}>
             
             {activeModuloId === 'dashboard' && (
               <div>
                 <p style={{ fontSize: '0.68rem', marginBottom: '12px' }}>Bem-vindo ao painel analítico geral do Keystone ERP.</p>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', marginBottom: '16px' }}>
-                  <div style={{ backgroundColor: '#111115', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '10px' }}>
+                  <div style={{ backgroundColor: '#101D33', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '10px' }}>
                     <span style={{ fontSize: '0.55rem', display: 'block', color: 'rgba(255,255,255,0.3)' }}>Faturamento Geral</span>
                     <strong style={{ fontSize: '1rem', color: '#fff', display: 'block', marginTop: '2px' }}>R$ 142.500,00</strong>
                   </div>
-                  <div style={{ backgroundColor: '#111115', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '10px' }}>
+                  <div style={{ backgroundColor: '#101D33', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '10px' }}>
                     <span style={{ fontSize: '0.55rem', display: 'block', color: 'rgba(255,255,255,0.3)' }}>Margem de Lucro</span>
                     <strong style={{ fontSize: '1rem', color: 'var(--color-success)', display: 'block', marginTop: '2px' }}>32.4%</strong>
                   </div>
-                  <div style={{ backgroundColor: '#111115', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '10px' }}>
+                  <div style={{ backgroundColor: '#101D33', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '10px' }}>
                     <span style={{ fontSize: '0.55rem', display: 'block', color: 'rgba(255,255,255,0.3)' }}>Vendas Pendentes</span>
                     <strong style={{ fontSize: '1rem', color: 'var(--color-warning)', display: 'block', marginTop: '2px' }}>12 pedidos</strong>
                   </div>
                 </div>
                 {/* Visual Chart mockup */}
-                <div style={{ backgroundColor: '#111115', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px', height: '100px' }}>
+                <div style={{ backgroundColor: '#101D33', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '12px', height: '100px' }}>
                   <span style={{ fontSize: '0.62rem', fontWeight: 700, display: 'block', color: '#fff' }}>Evolução de Fluxo de Caixa (Junho)</span>
                   <div style={{ display: 'flex', alignItems: 'flex-end', height: '50px', gap: '8px', marginTop: '10px' }}>
                     {[20, 40, 35, 60, 50, 75, 90, 85].map((h, i) => (
-                      <div key={i} style={{ flex: 1, backgroundColor: '#8338ec', height: `${h}%`, borderRadius: '2px' }}></div>
+                      <div key={i} style={{ flex: 1, backgroundColor: '#2563EB', height: `${h}%`, borderRadius: '2px' }}></div>
                     ))}
                   </div>
                 </div>
@@ -201,16 +201,16 @@ export const SystemPreviewer: React.FC<SystemPreviewerProps> = ({
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '12px' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '0.55rem', color: 'rgba(255,255,255,0.4)', marginBottom: '4px' }}>Razão Social / Nome</label>
-                    <input type="text" placeholder="Ex: Burger Delight" readOnly style={{ width: '100%', padding: '6px', fontSize: '0.68rem', backgroundColor: '#111115', border: '1px solid var(--border-color)', color: '#fff', borderRadius: '4px', outline: 'none' }} />
+                    <input type="text" placeholder="Ex: Burger Delight" readOnly style={{ width: '100%', padding: '6px', fontSize: '0.68rem', backgroundColor: '#101D33', border: '1px solid var(--border-color)', color: '#fff', borderRadius: '4px', outline: 'none' }} />
                   </div>
                   <div>
                     <label style={{ display: 'block', fontSize: '0.55rem', color: 'rgba(255,255,255,0.4)', marginBottom: '4px' }}>CNPJ / CPF</label>
-                    <input type="text" placeholder="Ex: 00.000.000/0001-00" readOnly style={{ width: '100%', padding: '6px', fontSize: '0.68rem', backgroundColor: '#111115', border: '1px solid var(--border-color)', color: '#fff', borderRadius: '4px', outline: 'none' }} />
+                    <input type="text" placeholder="Ex: 00.000.000/0001-00" readOnly style={{ width: '100%', padding: '6px', fontSize: '0.68rem', backgroundColor: '#101D33', border: '1px solid var(--border-color)', color: '#fff', borderRadius: '4px', outline: 'none' }} />
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
                   <button style={{ backgroundColor: 'transparent', border: '1px solid var(--border-color)', color: '#fff', padding: '4px 10px', borderRadius: '4px', fontSize: '0.62rem', cursor: 'default' }}>Novo</button>
-                  <button style={{ backgroundColor: '#8338ec', border: 'none', color: '#fff', padding: '4px 10px', borderRadius: '4px', fontSize: '0.62rem', cursor: 'default' }}>Salvar Cliente</button>
+                  <button style={{ backgroundColor: '#2563EB', border: 'none', color: '#fff', padding: '4px 10px', borderRadius: '4px', fontSize: '0.62rem', cursor: 'default' }}>Salvar Cliente</button>
                 </div>
               </div>
             )}

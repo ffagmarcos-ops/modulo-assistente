@@ -73,7 +73,7 @@ export const CRMView: React.FC<CRMViewProps> = ({ currentUserRole }) => {
           position: 'fixed',
           top: '20px',
           right: '20px',
-          backgroundColor: '#1b1b22',
+          backgroundColor: '#15263F',
           border: '1px solid var(--color-primary)',
           padding: '12px 20px',
           borderRadius: '8px',

@@ -77,9 +77,9 @@ export const ApprovalView: React.FC<ApprovalViewProps> = ({
   const getClientColor = (client: string) => {
     switch (client) {
       case 'Burger Delight': return '#ef4444';
-      case 'Hype Fashion': return '#8338ec';
+      case 'Hype Fashion': return '#2563EB';
       case 'Clinica Vitta': return '#10b981';
-      default: return '#3a86ff';
+      default: return '#38BDF8';
     }
   };
 
@@ -91,7 +91,7 @@ export const ApprovalView: React.FC<ApprovalViewProps> = ({
           position: 'fixed',
           top: '20px',
           right: '20px',
-          backgroundColor: '#1b1b22',
+          backgroundColor: '#15263F',
           border: '1px solid var(--color-success)',
           padding: '12px 20px',
           borderRadius: '8px',
@@ -259,7 +259,7 @@ export const ApprovalView: React.FC<ApprovalViewProps> = ({
                     setShowAdjustmentForm(false);
                   }}
                   style={{
-                    backgroundColor: activeDemandId === d.id ? 'rgba(58, 134, 255, 0.12)' : 'var(--bg-tertiary)',
+                    backgroundColor: activeDemandId === d.id ? 'rgba(56, 189, 248, 0.12)' : 'var(--bg-tertiary)',
                     border: activeDemandId === d.id ? '1px solid var(--color-primary)' : '1px solid var(--border-color)',
                     padding: '10px 12px',
                     borderRadius: '8px',

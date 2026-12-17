@@ -1,21 +1,21 @@
 :root {
-  --bg-primary: #09090b;
-  --bg-secondary: #121217;
+  --bg-primary: #060C18;
+  --bg-secondary: #101D33;
   --bg-tertiary: #191921;
   --border-color: rgba(255, 255, 255, 0.08);
   --border-hover: rgba(255, 255, 255, 0.16);
-  --color-text: #f3f4f6;
-  --color-text-muted: #8b8e99;
+  --color-text: var(--guia-branco-gelo);
+  --color-text-muted: #94A3B8;
   
   /* Accent Colors */
-  --color-primary: #8338ec;
-  --color-primary-hover: #722bd4;
-  --color-primary-glow: rgba(131, 56, 236, 0.25);
+  --color-primary: var(--guia-azul-eletrico);
+  --color-primary-hover: #1D4ED8;
+  --color-primary-glow: rgba(37, 99, 235, 0.25);
   
   --color-success: #10b981;
   --color-warning: #f59e0b;
   --color-danger: #ef4444;
-  --color-blue: #3a86ff;
+  --color-blue: var(--guia-azul-celeste);
 
   --font-main: 'Outfit', 'Inter', system-ui, -apple-system, sans-serif;
   --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
@@ -94,12 +94,25 @@ body {
   color: #fff;
   font-size: 1.15rem;
 }
+.scanner-logo-img {
+  width: 46px;
+  height: 38px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 14px rgba(37, 99, 235, 0.45));
+}
+/* Progresso por etapas (conceito Guia): barrinhas segmentadas */
+.guia-step-progress { display: flex; gap: 6px; align-items: center; }
+.guia-step-progress > span {
+  height: 6px; flex: 1; border-radius: 999px; background: #15263F;
+}
+.guia-step-progress > span.done { background: var(--guia-azul-celeste); }
+.guia-step-progress > span.current { background: var(--guia-azul-eletrico); }
 
 .scanner-title {
   font-size: 1.1rem;
   font-weight: 900;
   letter-spacing: -0.02em;
-  background: linear-gradient(to right, #ffffff, #cfd8dc);
+  background: linear-gradient(to right, #ffffff, #F1F5F9);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -138,7 +151,7 @@ body {
 
 .url-input-field:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 10px rgba(131, 56, 236, 0.15);
+  box-shadow: 0 0 10px rgba(37, 99, 235, 0.15);
 }
 
 .url-input-icon {
@@ -161,13 +174,13 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  box-shadow: 0 4px 15px rgba(131, 56, 236, 0.3);
+  box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
   transition: all var(--transition-normal);
 }
 
 .btn-scan:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(131, 56, 236, 0.4);
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
 }
 
 .btn-scan:disabled {
@@ -203,7 +216,7 @@ body {
 
 /* Standard glass card container */
 .glass-card {
-  background: linear-gradient(135deg, rgba(20, 20, 27, 0.7), rgba(14, 14, 19, 0.7));
+  background: linear-gradient(135deg, rgba(16, 29, 51, 0.85), rgba(6, 12, 24, 0.85));
   backdrop-filter: blur(12px);
   border: 1px solid var(--border-color);
   border-radius: 12px;
